@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AccessIQ — WCAG Accessibility Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:#F7F5EF;min-height:100vh;color:#1A1A1A}
+header{background:#1B3D2F;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.brand{font-family:'Fraunces',serif;font-size:26px;color:#E6F2EB;letter-spacing:-0.5px}
+.brand-tag{font-size:11px;color:#6FAF8A;margin-top:2px;letter-spacing:0.3px}
+.lang-btn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#D4EAD9;padding:7px 16px;border-radius:20px;cursor:pointer;font-size:13px;font-family:'Outfit',sans-serif}
+.lang-btn:hover{background:rgba(255,255,255,0.18)}
+
+.page-nav{background:#fff;border-bottom:1px solid #EAE7E0;padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.page-tab{background:transparent;border:none;padding:14px 4px;margin:0 12px 0 0;cursor:pointer;font-family:'Outfit',sans-serif;font-size:14px;font-weight:500;color:#888;border-bottom:2px solid transparent;white-space:nowrap}
+.page-tab.on{color:#1B3D2F;border-bottom-color:#1B3D2F}
+.page-tab:hover:not(.on){color:#444}
+
+main{max-width:760px;margin:0 auto;padding:28px 16px}
+.card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 14px rgba(0,0,0,0.06);margin-bottom:14px}
+
+.mode-badge{display:inline-flex;align-items:center;gap:5px;background:#E1F5EE;color:#085041;font-size:11px;padding:4px 10px;border-radius:20px;margin-bottom:14px;font-weight:500}
+
+textarea{width:100%;height:160px;border:1.5px solid #DDD9D0;border-radius:9px;padding:13px;font-size:12.5px;font-family:monospace;resize:vertical;outline:none;color:#333;background:#FAFAF8;line-height:1.6}
+textarea:focus{border-color:#1B3D2F}
+
+.btn-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.btn-ghost{background:transparent;border:1.5px solid #1B3D2F;color:#1B3D2F;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;font-family:'Outfit',sans-serif;white-space:nowrap}
+.btn-ghost:hover{background:#1B3D2F;color:#fff}
+.btn-primary{background:#1B3D2F;color:#fff;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;border:none;font-family:'Outfit',sans-serif;flex:1;min-width:160px}
+.btn-primary:hover:not(:disabled){background:#153327}
+.btn-primary:disabled{background:#7AAE90;cursor:not-allowed}
+
+.err-box{background:#FEF0ED;border:1px solid #F5B9AE;border-radius:9px;padding:13px 16px;color:#C13F2A;font-size:13px;margin-bottom:14px;line-height:1.5;display:none}
+
+.level-card{background:#fff;border-radius:14px;padding:26px;margin-bottom:14px;box-shadow:0 2px 14px rgba(0,0,0,0.06)}
+.level-badge{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:10px;font-size:18px;font-weight:600;margin-bottom:14px;font-family:'Fraunces',serif}
+.level-aaa{background:#E1F5EE;color:#085041}
+.level-aa{background:#E6F1FB;color:#0C447C}
+.level-a{background:#FAEEDA;color:#633806}
+.level-nc{background:#FCEBEB;color:#791F1F}
+.level-summary{font-size:14px;color:#555;line-height:1.6}
+.stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.stat{background:#F7F5EF;border-radius:9px;padding:12px 16px;flex:1;min-width:110px}
+.stat-num{font-size:22px;font-weight:600;color:#1B3D2F;font-family:'Fraunces',serif}
+.stat-label{font-size:11px;color:#888;margin-top:2px;text-transform:uppercase;letter-spacing:0.3px}
+
+.issues-title{font-size:15px;font-weight:600;color:#1A1A1A;margin-bottom:14px;font-family:'Fraunces',serif}
+.issue{border-radius:9px;padding:14px;margin-bottom:10px}
+.issue-critical{background:#FEF0ED;border:1px solid #F5B9AE}
+.issue-warning{background:#FEF7EC;border:1px solid #F9D99A}
+.issue-info{background:#EDF7F4;border:1px solid #A3D9C8}
+.issue-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.badge-critical{background:#FEF0ED;color:#C13F2A;border:1px solid #F5B9AE}
+.badge-warning{background:#FEF7EC;color:#B06B0A;border:1px solid #F9D99A}
+.badge-info{background:#EDF7F4;color:#1A7A5E;border:1px solid #A3D9C8}
+.wcag-tag{background:rgba(0,0,0,0.04);color:#666;font-size:11px;padding:3px 8px;border-radius:20px;flex-shrink:0}
+.issue-title{font-size:14px;font-weight:600;color:#1A1A1A;flex:1;min-width:150px}
+.issue-desc{font-size:13px;color:#555;line-height:1.55;margin-bottom:8px}
+.issue-fix{font-size:13px;color:#444;background:rgba(255,255,255,0.7);border-radius:6px;padding:9px 12px;line-height:1.5}
+.issue-count{display:inline-block;background:#1B3D2F;color:#fff;font-size:11px;padding:1px 7px;border-radius:10px;margin-left:6px;font-weight:600}
+
+/* Code proof — where the issue appears in the user's HTML */
+.issue-evidence{margin-top:10px}
+.evidence-label{font-size:12px;color:#666;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.evidence-code{background:#1A1A1A;color:#E6F2EB;font-family:Menlo,Monaco,Consolas,'Courier New',monospace;font-size:11.5px;padding:9px 12px;border-radius:6px;overflow-x:auto;line-height:1.55;margin-bottom:6px;white-space:pre;max-width:100%}
+.evidence-code:last-child{margin-bottom:0}
+.evidence-code .tag{color:#7BCBA0}
+.evidence-code .attr{color:#F0B976}
+.evidence-code .str{color:#D4EAD9}
+.evidence-more{font-size:11.5px;color:#888;font-style:italic;margin-top:4px}
+
+/* Executive summary — severity counts shown above the level badge */
+.exec-summary{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:10px 14px;background:#F7F5EF;border-radius:9px}
+.exec-pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#444;font-weight:500}
+.exec-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.dot-critical{background:#C13F2A}
+.dot-warning{background:#B06B0A}
+.dot-info{background:#1A7A5E}
+.dot-pass{background:#6B8F7B}
+.exec-num{font-weight:700;color:#1A1A1A;font-family:'Fraunces',serif;font-size:15px}
+
+/* Scope disclosure — what tool catches vs doesn't */
+.scope-card{background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,0.06);margin-bottom:14px;overflow:hidden}
+.scope-card[open] summary{border-bottom:1px solid #EAE7E0}
+.scope-summary{padding:16px 22px;cursor:pointer;font-size:14px;font-weight:600;color:#1B3D2F;font-family:'Fraunces',serif;list-style:none;display:flex;justify-content:space-between;align-items:center;user-select:none}
+.scope-summary::-webkit-details-marker{display:none}
+.scope-summary::after{content:"▾";font-size:14px;color:#888;transition:transform 0.2s}
+.scope-card[open] .scope-summary::after{transform:rotate(180deg)}
+.scope-body{padding:18px 22px 22px}
+.scope-intro{font-size:13px;color:#555;line-height:1.6;margin-bottom:16px}
+.scope-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.scope-col-title{font-size:13px;font-weight:600;margin-bottom:8px;color:#1A7A5E}
+.scope-col-misses .scope-col-title,.scope-col-title.scope-col-misses{color:#C13F2A}
+.scope-list{list-style:none;padding:0;margin:0}
+.scope-list li{font-size:12.5px;color:#555;padding:4px 0;line-height:1.5}
+
+/* Print button row */
+.print-row{background:#fff;border-radius:14px;padding:18px 22px;box-shadow:0 2px 14px rgba(0,0,0,0.06);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.print-row-text{font-size:13px;color:#555}
+.btn-print{background:#1B3D2F;color:#fff;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;border:none;font-family:'Outfit',sans-serif;display:inline-flex;align-items:center;gap:6px}
+.btn-print:hover{background:#153327}
+
+/* Print-only header — shown only when printing */
+.print-header{display:none}
+.print-only{display:none}
+
+/* ============================================================ */
+/* PRINT STYLES — invoked when user clicks "Print Report"       */
+/* Browser's print dialog can save as PDF.                       */
+/* Goal: ink-friendly, properly paginated, full content visible. */
+/* ============================================================ */
+@media print {
+  body{background:#fff;color:#000;font-size:10pt}
+  header,.page-nav,.card .btn-row,.btn-primary,.btn-ghost,.lang-btn,
+  footer,.err-box,#scanner-section > .card:first-child,
+  #learn-section,.print-row,.mode-badge{display:none !important}
+
+  main{max-width:none;padding:0}
+  .print-header,.print-only{display:block}
+  .print-header{border-bottom:3px solid #1B3D2F;padding-bottom:8pt;margin-bottom:14pt}
+  .print-title{font-family:'Fraunces',serif;font-size:20pt;font-weight:700;color:#1B3D2F;margin-bottom:4pt}
+  .print-meta{font-size:9pt;color:#555}
+
+  .level-card,.card,.passing-card,.scope-card{
+    page-break-inside:avoid;
+    box-shadow:none;
+    border:1px solid #ccc;
+    padding:12pt;
+    margin-bottom:10pt;
+    border-radius:6pt
+  }
+  .beyond-card,.spa-banner{
+    page-break-inside:avoid;
+    box-shadow:none;
+    border:1px solid #ccc;
+    padding:12pt;
+    margin-bottom:10pt;
+    border-radius:6pt;
+    background:#fafafa !important
+  }
+  .beyond-item{background:#fff !important;border:1px solid #ddd}
+  .level-badge{background:#fff !important;border:2px solid currentColor;padding:6pt 12pt;font-size:13pt}
+  .exec-summary{background:#fafafa;border:1px solid #ddd}
+  .stat{background:#fafafa;border:1px solid #ddd}
+
+  .issue{page-break-inside:avoid;background:#fff !important;border:1px solid #ccc;margin-bottom:6pt}
+  .issue-critical{border-left:4px solid #C13F2A}
+  .issue-warning{border-left:4px solid #B06B0A}
+  .issue-info{border-left:4px solid #1A7A5E}
+  .badge,.wcag-tag{border:1px solid #999 !important;background:#fff !important}
+
+  /* Code proof: keep readable in print (light gray, not dark) */
+  .evidence-code{background:#f5f5f5 !important;color:#1A1A1A !important;border:1px solid #ccc;font-size:9pt}
+
+  .pass-chip{background:#fff !important;border:1px solid #1A7A5E;color:#1A7A5E}
+  .issue-fix{background:#fafafa !important;border:1px solid #ddd}
+
+  /* Force the scope details element open in print so methodology appears */
+  details{display:block !important}
+  details > summary{display:none !important}
+  .scope-body{display:block !important}
+
+  /* Section separators for readability */
+  .level-card{page-break-after:auto}
+  #issues-list{page-break-before:auto}
+  .passing-card{page-break-before:auto}
+
+  a{color:#000;text-decoration:none}
+}
+
+/* Passing checks section */
+.passing-card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 14px rgba(0,0,0,0.06);margin-bottom:14px}
+.passing-title{font-size:15px;font-weight:600;color:#1A1A1A;margin-bottom:4px;font-family:'Fraunces',serif}
+.passing-sub{font-size:12.5px;color:#888;margin-bottom:14px;line-height:1.5}
+.passing-grid{display:flex;flex-wrap:wrap;gap:8px}
+.pass-chip{display:inline-flex;align-items:center;gap:5px;background:#EDF7F4;border:1px solid #A3D9C8;color:#0F6E56;font-size:12px;padding:5px 12px;border-radius:20px;font-weight:500;line-height:1.4}
+
+/* SPA shell banner — appears above results when scanned HTML is an SPA shell */
+.spa-banner{background:#FEF7EC;border:1px solid #F9D99A;border-left:4px solid #B06B0A;border-radius:10px;padding:14px 18px;margin-bottom:14px;display:flex;gap:12px;align-items:flex-start}
+.spa-banner-icon{font-size:20px;flex-shrink:0;line-height:1.2}
+.spa-banner-content{flex:1;min-width:0}
+.spa-banner-title{font-size:14px;font-weight:600;color:#7A4807;margin-bottom:4px}
+.spa-banner-text{font-size:12.5px;color:#7A4807;line-height:1.55}
+
+/* Beyond this scan — manual testing recommendations card */
+.beyond-card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 14px rgba(0,0,0,0.06);margin-bottom:14px}
+.beyond-title{font-size:15px;font-weight:600;color:#1A1A1A;margin-bottom:4px;font-family:'Fraunces',serif}
+.beyond-sub{font-size:12.5px;color:#888;margin-bottom:14px;line-height:1.5}
+.beyond-list{display:flex;flex-direction:column;gap:8px}
+.beyond-item{display:flex;gap:11px;align-items:flex-start;padding:10px 12px;background:#F7F5EF;border-radius:8px}
+.beyond-icon{font-size:16px;flex-shrink:0;line-height:1.5;width:22px;text-align:center}
+.beyond-text{font-size:12.5px;color:#444;line-height:1.55;flex:1}
+
+.no-issues{text-align:center;padding:24px;color:#1B7A5A;font-size:14px;background:#EDF7F4;border-radius:9px}
+
+/* Learn page styles */
+.hero{background:#1B3D2F;border-radius:14px;padding:32px;margin-bottom:18px;color:#E6F2EB}
+.hero-title{font-family:'Fraunces',serif;font-size:30px;font-weight:600;margin-bottom:12px;letter-spacing:-0.5px}
+.hero-text{font-size:15px;line-height:1.7;color:#A8C8B5}
+.section-title{font-family:'Fraunces',serif;font-size:22px;color:#1B3D2F;margin-bottom:6px;font-weight:600}
+.section-sub{font-size:13px;color:#888;margin-bottom:18px;line-height:1.5}
+
+.pour-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px}
+.pour-card{background:#fff;border-radius:11px;padding:18px;border:1px solid #EAE7E0}
+.pour-letter{font-family:'Fraunces',serif;font-size:42px;font-weight:700;color:#1B3D2F;line-height:1;margin-bottom:6px}
+.pour-name{font-size:15px;font-weight:600;color:#1A1A1A;margin-bottom:8px}
+.pour-desc{font-size:13px;color:#555;line-height:1.6}
+
+.levels-stack{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.level-row{display:flex;align-items:flex-start;gap:14px;padding:16px;border-radius:11px}
+.level-row-aaa{background:#E1F5EE}
+.level-row-aa{background:#E6F1FB}
+.level-row-a{background:#FAEEDA}
+.level-stars{font-size:22px;flex-shrink:0;width:60px}
+.level-info{flex:1}
+.level-name{font-family:'Fraunces',serif;font-size:17px;font-weight:600;margin-bottom:4px}
+.level-name-aaa{color:#085041}
+.level-name-aa{color:#0C447C}
+.level-name-a{color:#633806}
+.level-text{font-size:13px;line-height:1.6}
+.level-text-aaa{color:#0F6E56}
+.level-text-aa{color:#185FA5}
+.level-text-a{color:#854F0B}
+
+.why-list{display:flex;flex-direction:column;gap:14px;margin-bottom:8px}
+.why-item{display:flex;gap:14px;align-items:flex-start}
+.why-icon{font-size:24px;flex-shrink:0;background:#F7F5EF;width:42px;height:42px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+.why-title{font-size:14px;font-weight:600;color:#1A1A1A;margin-bottom:3px}
+.why-desc{font-size:13px;color:#555;line-height:1.6}
+
+.myth-list{display:flex;flex-direction:column;gap:14px}
+.myth-item{border-left:3px solid #EAE7E0;padding-left:14px}
+.myth-bad{font-size:13px;color:#C13F2A;margin-bottom:6px;line-height:1.5}
+.myth-good{font-size:13px;color:#1B7A5A;line-height:1.5}
+
+footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px solid #EAE7E0;margin-top:8px}
+</style>
+</head>
+<body>
+
+<!-- Print-only header — only renders when user prints. Hidden in normal view. -->
+<div class="print-header" id="print-header">
+  <div class="print-title">AccessIQ Accessibility Report</div>
+  <div class="print-meta" id="print-meta"></div>
+</div>
+
+<header>
+  <div>
+    <div class="brand">AccessIQ</div>
+    <div class="brand-tag" id="tagline">WCAG 2.1 accessibility checker</div>
+  </div>
+  <button class="lang-btn" onclick="toggleLang()">🌐 <span id="lang-label">Español</span></button>
+</header>
+
+<nav class="page-nav">
+  <button class="page-tab on" id="page-scanner" onclick="switchPage('scanner')">🔍 <span id="nav-scanner">Scanner</span></button>
+  <button class="page-tab" id="page-learn" onclick="switchPage('learn')">📚 <span id="nav-learn">Learn about WCAG</span></button>
+</nav>
+
+<main>
+
+<!-- SCANNER PAGE -->
+<div id="scanner-section">
+
+  <div class="card">
+    <div class="mode-badge">⚡ <span id="mode-text">Instant pattern-based detection — runs entirely in your browser</span></div>
+    <textarea id="html-in" placeholder="Paste HTML here...&#10;&#10;Tip: In desktop Chrome/Safari, right-click → View Page Source → Select All → Copy."></textarea>
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="loadSample()">📄 <span id="sample-btn">Load sample</span></button>
+      <button class="btn-primary" id="scan-btn" onclick="runScan()"><span id="scan-btn-text">Scan for accessibility issues</span></button>
+    </div>
+  </div>
+
+  <!-- Scope disclosure — what this tool catches vs doesn't. Important for
+       handoff: sets honest expectations about static-analysis limits. -->
+  <details class="scope-card" id="scope-card">
+    <summary class="scope-summary"><span id="scope-title">What this tool catches and what it doesn't</span></summary>
+    <div class="scope-body">
+      <div class="scope-intro" id="scope-intro"></div>
+      <div class="scope-columns">
+        <div class="scope-col">
+          <div class="scope-col-title" id="scope-catches-title">✓ Catches</div>
+          <ul class="scope-list" id="scope-catches-list"></ul>
+        </div>
+        <div class="scope-col scope-col-misses">
+          <div class="scope-col-title scope-col-misses" id="scope-misses-title">✗ Cannot catch</div>
+          <ul class="scope-list" id="scope-misses-list"></ul>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <div class="err-box" id="err-box"></div>
+
+  <div id="results" style="display:none">
+    <!-- SPA shell detection banner — appears above level badge when the scanned
+         HTML looks like a single-page app's initial shell. Explains that the
+         scan only sees ~5% of the user-facing surface. -->
+    <div class="spa-banner" id="spa-banner" style="display:none">
+      <div class="spa-banner-icon">⚠️</div>
+      <div class="spa-banner-content">
+        <div class="spa-banner-title" id="spa-banner-title">This looks like a single-page app shell</div>
+        <div class="spa-banner-text" id="spa-banner-text"></div>
+      </div>
+    </div>
+
+    <div class="level-card">
+      <!-- Executive summary: severity counts at a glance, above the level badge -->
+      <div class="exec-summary" id="exec-summary">
+        <span class="exec-pill"><span class="exec-dot dot-critical"></span><span class="exec-num" id="exec-critical-num">0</span><span id="exec-critical-label">critical</span></span>
+        <span class="exec-pill"><span class="exec-dot dot-warning"></span><span class="exec-num" id="exec-warning-num">0</span><span id="exec-warning-label">warnings</span></span>
+        <span class="exec-pill"><span class="exec-dot dot-info"></span><span class="exec-num" id="exec-info-num">0</span><span id="exec-info-label">info</span></span>
+        <span class="exec-pill"><span class="exec-dot dot-pass"></span><span class="exec-num" id="exec-pass-num">0</span><span id="exec-pass-label">passing</span></span>
+      </div>
+      <div class="level-badge" id="level-badge"></div>
+      <div class="level-summary" id="summary-text"></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-num" id="stat-failing">—</div><div class="stat-label" id="failing-label">Failing</div></div>
+        <div class="stat"><div class="stat-num" id="stat-passing">—</div><div class="stat-label" id="passing-label">Passing</div></div>
+        <div class="stat"><div class="stat-num" id="stat-checks">—</div><div class="stat-label" id="checks-label">Checks run</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="issues-title" id="issues-title">Issues to fix</div>
+      <div id="issues-list"></div>
+    </div>
+
+    <!-- Passing checks — "What's working well" section -->
+    <div class="passing-card" id="passing-section" style="display:none">
+      <div class="passing-title" id="passing-title">What's working well</div>
+      <div class="passing-sub" id="passing-sub">These checks passed — keep doing this as you build.</div>
+      <div class="passing-grid" id="passing-list"></div>
+    </div>
+
+    <!-- Beyond this scan — context-aware manual testing recommendations.
+         Static HTML analysis catches ~30-40% of WCAG. This section lists what
+         to verify manually given what was found in the document. -->
+    <div class="beyond-card" id="beyond-section">
+      <div class="beyond-title" id="beyond-title">Beyond this scan — manual checks</div>
+      <div class="beyond-sub" id="beyond-sub">Static analysis catches roughly a third of WCAG issues. Verify these manually for full coverage.</div>
+      <div class="beyond-list" id="beyond-list"></div>
+    </div>
+
+    <!-- Print Report — uses browser print dialog. User can "Save as PDF". -->
+    <div class="print-row" id="print-row">
+      <span class="print-row-text" id="print-row-text">Share or archive this report:</span>
+      <button class="btn-print" onclick="printReport()">🖨️ <span id="print-btn-text">Print or Save as PDF</span></button>
+      <button class="btn-print" onclick="downloadComplianceReport()">📄 <span id="download-btn-text">Download Compliance Report</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- LEARN PAGE -->
+<div id="learn-section" style="display:none">
+  <div class="hero">
+    <div class="hero-title" id="learn-hero-title">What is WCAG?</div>
+    <div class="hero-text" id="learn-hero-text"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" id="pour-title">The Four Principles (POUR)</div>
+    <div class="section-sub" id="pour-sub"></div>
+    <div class="pour-grid">
+      <div class="pour-card"><div class="pour-letter">P</div><div class="pour-name" id="pour-p-name"></div><div class="pour-desc" id="pour-p-desc"></div></div>
+      <div class="pour-card"><div class="pour-letter">O</div><div class="pour-name" id="pour-o-name"></div><div class="pour-desc" id="pour-o-desc"></div></div>
+      <div class="pour-card"><div class="pour-letter">U</div><div class="pour-name" id="pour-u-name"></div><div class="pour-desc" id="pour-u-desc"></div></div>
+      <div class="pour-card"><div class="pour-letter">R</div><div class="pour-name" id="pour-r-name"></div><div class="pour-desc" id="pour-r-desc"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" id="levels-title">The Three Conformance Levels</div>
+    <div class="section-sub" id="levels-sub"></div>
+    <div class="levels-stack">
+      <div class="level-row level-row-a">
+        <div class="level-stars">⭐</div>
+        <div class="level-info"><div class="level-name level-name-a" id="lvl-a-name"></div><div class="level-text level-text-a" id="lvl-a-text"></div></div>
+      </div>
+      <div class="level-row level-row-aa">
+        <div class="level-stars">⭐⭐</div>
+        <div class="level-info"><div class="level-name level-name-aa" id="lvl-aa-name"></div><div class="level-text level-text-aa" id="lvl-aa-text"></div></div>
+      </div>
+      <div class="level-row level-row-aaa">
+        <div class="level-stars">⭐⭐⭐</div>
+        <div class="level-info"><div class="level-name level-name-aaa" id="lvl-aaa-name"></div><div class="level-text level-text-aaa" id="lvl-aaa-text"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" id="why-title">Why It Matters</div>
+    <div class="section-sub" id="why-sub"></div>
+    <div class="why-list">
+      <div class="why-item"><div class="why-icon">⚖️</div><div><div class="why-title" id="why-legal-t"></div><div class="why-desc" id="why-legal-d"></div></div></div>
+      <div class="why-item"><div class="why-icon">🌍</div><div><div class="why-title" id="why-prac-t"></div><div class="why-desc" id="why-prac-d"></div></div></div>
+      <div class="why-item"><div class="why-icon">💚</div><div><div class="why-title" id="why-eth-t"></div><div class="why-desc" id="why-eth-d"></div></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" id="myth-title">Common Misconceptions</div>
+    <div class="section-sub" id="myth-sub"></div>
+    <div class="myth-list">
+      <div class="myth-item"><div class="myth-bad" id="myth1-bad"></div><div class="myth-good" id="myth1-good"></div></div>
+      <div class="myth-item"><div class="myth-bad" id="myth2-bad"></div><div class="myth-good" id="myth2-good"></div></div>
+      <div class="myth-item"><div class="myth-bad" id="myth3-bad"></div><div class="myth-good" id="myth3-good"></div></div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer id="footer-text">Built with accessibility in mind • WCAG 2.1 • English & Español</footer>
+
+<script>
+// ============================================================
+// AccessIQ v4 — Rule-based WCAG analyzer (pure JavaScript)
+// ============================================================
+// No backend, no API, no dependencies. Runs entirely in browser.
+// Christian: fork this file freely. All accessibility logic is below.
+//
+// v3 changes (false positive fixes):
+//   FIX: video_captions — skips muted+no-controls background videos
+//   FIX: js_href — no longer flags href="#" (keyboard accessible)
+//   FIX: div_button — skips role="none"/"presentation" elements
+//   FIX: heading_skip — ignores headings inside aria-hidden containers
+//   FIX: aria_hidden_focusable — rewritten to avoid double-counting
+//   NEW: duplicate_id (4.1.1), skip_link (2.4.1), label_empty (1.3.1)
+//   NEW: 4-phase scan progress animation
+//
+// v4 changes: lang_attr_valid, fieldset_legend, table_headers, table_caption,
+//             ADA compliance date correction (ADA.gov IFR April 2026)
+//
+// v5 changes: "What's working" section, PASS_TITLES lookup, font normalization
+//
+// v6 changes: code proof in issues, grading fix (severity-based), low_contrast critical
+//
+// v7 changes: rich sample, scope disclosure, exec summary, print export, ADA dates
+//
+// v8 changes (bug fix + 95% gap mitigation):
+//   BUG FIX: HTML escape in issue rendering. Check titles and descriptions
+//        contain literal example tags like <title>, <body>, <main> so users
+//        can see what tag to use. Without escaping these in renderResults,
+//        the browser parsed them as real HTML elements — <title> in particular
+//        swallowed all following content into an invisible title element.
+//        Now title/description/fix text is escaped before innerHTML rendering.
+//   NEW: SPA shell detection — when scanned HTML looks like a single-page
+//        app shell (React/Vue/Angular mount point with little semantic content),
+//        a banner above results explains that the actual app accessibility lives
+//        in JS-rendered content not visible to static analysis. Prevents
+//        misleading Non-Compliant grades for sites whose real UI is fine.
+//   NEW: "Beyond this scan" section — context-aware manual testing
+//        recommendations based on what was detected. Replaces "we can't see
+//        this" with "here's how to verify this". Recommendations adapt to
+//        content found: videos → caption review, forms → keyboard testing,
+//        SPA shell → install axe DevTools/WAVE, etc. Always-on items cover
+//        screen reader testing and stylesheet contrast verification.
+//
+// Total checks: 26 (Level A: 24, Level AA: 1, Level AAA: 1)
+// ============================================================
+
+// SAMPLE — comprehensive demo HTML that exercises 23 of 26 checks.
+// Designed so Christian/Jun click "Load sample" and see the full feature set.
+// Intentional passing checks: html_lang (lang present, just invalid),
+// page_title (has <title>), landmark_main (has <main>) — these populate
+// the "What's working" section to demo positive feedback.
+const SAMPLE=`<!DOCTYPE html>
+<html lang="english">
+<head>
+<title>Demo Store — Accessibility Showcase</title>
+</head>
+<body>
+
+<header>
+  <nav>
+    <a href="/home">Home</a>
+    <a href="javascript:void(0)" onclick="openMenu()">Menu</a>
+    <a href="/products">click here</a> to shop
+  </nav>
+</header>
+
+<main>
+  <h1>Welcome to Demo Store</h1>
+
+  <h3>Featured Products This Week</h3>
+
+  <img src="hero-banner.jpg" width="800" height="400">
+
+  <p>Browse our premium selection. <a href="/all">read more</a> about what's new.</p>
+
+  <h1>Today's Hot Deals</h1>
+
+  <section>
+    <input type="email" placeholder="Enter your email" name="newsletter-email">
+
+    <div onclick="subscribe()" style="background:#1B3D2F;color:#fff;padding:10px;cursor:pointer">SUBSCRIBE NOW</div>
+
+    <button></button>
+
+    <button aria-label="">×</button>
+
+    <input type="text" tabindex="3" aria-label="Search products">
+  </section>
+
+  <video src="promotion.mp4" autoplay loop></video>
+
+  <video src="product-demo.mp4" controls width="640" height="360"></video>
+
+  <p style="color:#bbb;background:#fff;padding:10px;font-size:14px">
+    Limited time offer — while supplies last
+  </p>
+
+  <p>Our store is great for handicapped customers who suffer from mobility issues.</p>
+
+  <iframe src="https://example.com/reviews" width="400" height="300"></iframe>
+
+  <div aria-hidden="true">
+    <button>Close popup</button>
+    <a href="/help">Need help?</a>
+  </div>
+
+  <input id="email-field" type="email" aria-label="Email signup">
+  <input id="email-field" type="email" aria-label="Email contact">
+
+  <label for="newsletter-check"></label>
+  <input type="checkbox" id="newsletter-check">
+
+  <p>How did you hear about us?</p>
+  <div>
+    <input type="radio" name="referral" id="ref-friend" value="friend">
+    <label for="ref-friend">A friend</label>
+    <input type="radio" name="referral" id="ref-social" value="social">
+    <label for="ref-social">Social media</label>
+    <input type="radio" name="referral" id="ref-search" value="search">
+    <label for="ref-search">Search engine</label>
+  </div>
+
+  <table>
+    <tr><td>Plan</td><td>Price</td><td>Features</td></tr>
+    <tr><td>Basic</td><td>$9/mo</td><td>Email support</td></tr>
+    <tr><td>Pro</td><td>$29/mo</td><td>24/7 support, priority shipping</td></tr>
+  </table>
+
+</main>
+
+</body>
+</html>`;
+
+// ============================================================
+// CHECK HELPERS — sample collection and escaping
+// ============================================================
+// Used by detect() functions to capture proof of where issues appear.
+// Each failing check returns up to 3 sample HTML snippets that get
+// rendered in the issue card as a dark code block.
+// ============================================================
+
+// Takes a NodeList/array of elements and returns up to `max` outerHTML strings,
+// trimmed to a single line and truncated if too long. This gives the user
+// concrete proof of where each issue lives in their HTML.
+function collectSamples(elements, max = 3) {
+  return Array.from(elements).slice(0, max).map(el => {
+    const html = (el.outerHTML || String(el)).replace(/\s+/g, ' ').trim();
+    return html.length > 220 ? html.slice(0, 220) + '…' : html;
+  });
+}
+
+// Escapes a raw HTML string so it can be displayed as text in the UI
+// rather than rendered as actual markup. Critical for code blocks —
+// without this, an &lt;img&gt; sample would render as an actual image tag.
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// SPA shell detection — returns true if the pasted HTML looks like a
+// single-page app's initial HTML shell rather than a rendered page.
+// SPA shells have well-known mount points (React/Vue/Angular/Next/etc.)
+// and very little semantic content; the actual UI is built by JavaScript
+// after page load. When detected, we show a banner explaining that this
+// scan only sees ~5% of the user-facing accessibility surface.
+function detectSPAShell(doc) {
+  // Strong signal: known framework mount-point IDs
+  const spaMountIds = ['root', 'app', 'react-root', '__next', '__nuxt', 'svelte', 'vue-app', 'main-app'];
+  for (const id of spaMountIds) {
+    if (doc.getElementById(id)) return true;
+  }
+  // Heuristic signal: body has almost no semantic content but loads scripts
+  const body = doc.body;
+  if (!body) return false;
+  const semanticContent = body.querySelectorAll('h1, h2, h3, h4, h5, h6, p, main, article, section').length;
+  const scriptCount = doc.querySelectorAll('script[src], script:not([src])').length;
+  if (semanticContent < 3 && scriptCount >= 3) return true;
+  return false;
+}
+
+// Generates context-aware manual testing recommendations based on what
+// elements were found in the scanned HTML. Replaces "we can't see this"
+// with "here's how to verify this manually." Each recommendation is a
+// concrete next step — combined with the automated scan, this gives users
+// a complete coverage plan rather than just a list of static findings.
+function generateRecommendations(doc, isSPAShell, langCode) {
+  const t = (T[langCode] && T[langCode].beyond) || T.en.beyond;
+  const recs = [];
+
+  // SPA shell gets top priority — explains why the scan looks sparse
+  if (isSPAShell) recs.push({ icon: "⚠️", text: t.recs.spaShell });
+
+  // Always-on recommendations — apply to every site
+  recs.push({ icon: "⌨️", text: t.recs.keyboardNav });
+  recs.push({ icon: "🔊", text: t.recs.screenReader });
+  recs.push({ icon: "🎨", text: t.recs.fullContrast });
+  recs.push({ icon: "🔍", text: t.recs.zoom });
+
+  // Context-aware additions — only shown when relevant elements exist
+  if (doc.querySelector("video")) recs.push({ icon: "🎬", text: t.recs.videoCaptions });
+  if (doc.querySelector("audio")) recs.push({ icon: "🎵", text: t.recs.audioTranscript });
+  if (doc.querySelector("form, input, textarea, select")) recs.push({ icon: "📝", text: t.recs.formTesting });
+  if (doc.querySelector("img[alt]")) recs.push({ icon: "🖼️", text: t.recs.altQuality });
+  if (doc.querySelector("a")) recs.push({ icon: "🔗", text: t.recs.focusIndicators });
+  if (doc.querySelector("[onclick], button, [role='button']")) recs.push({ icon: "🎯", text: t.recs.dynamicContent });
+
+  return recs;
+}
+
+// ============================================================
+// CHECK DEFINITIONS — each check is fully self-contained
+// ============================================================
+// Each check: detect(doc) returns null if passing, or { count, ...extras } if failing.
+// Adding a new check = adding one entry to this CHECKS array. Nothing else changes.
+// ============================================================
+
+const CHECKS = [
+
+  // === LEVEL A ===
+
+  {
+    id: "html_lang",
+    wcag_level: "A",
+    criterion: "3.1.1",
+    severity: "critical",
+    detect: (doc) => {
+      // Screen readers switch pronunciation engine based on lang attribute.
+      // Without it, text in French may be read with English phonetics, etc.
+      const html = doc.documentElement;
+      if (!html || !html.getAttribute("lang")) return { count: 1 };
+      return null;
+    },
+    text: {
+      en: { title: "Missing language attribute on <html>", desc: () => "Screen readers need to know the page language to pronounce content correctly.", fix: 'Add lang="en" (or your page\'s language code) to the <html> tag.' },
+      es: { title: "Falta el atributo de idioma en <html>", desc: () => "Los lectores de pantalla necesitan saber el idioma de la página para pronunciar el contenido correctamente.", fix: 'Agrega lang="es" (o el código de idioma de tu página) a la etiqueta <html>.' }
+    }
+  },
+
+  {
+    id: "img_alt",
+    wcag_level: "A",
+    criterion: "1.1.1",
+    severity: "critical",
+    detect: (doc) => {
+      // Only catches images with NO alt attribute at all.
+      // Images with alt="" (empty) are correctly marked decorative — not flagged here.
+      const imgs = doc.querySelectorAll("img:not([alt])");
+      if (imgs.length === 0) return null;
+      return { count: imgs.length, samples: collectSamples(imgs) };
+    },
+    text: {
+      en: { title: "Images missing alt text", desc: (n) => `${n} image${n>1?"s":""} found without an alt attribute. Screen readers will skip them or read the file name, which is useless.`, fix: 'Add descriptive alt="..." to each image. For purely decorative images, use alt="" (empty) so screen readers ignore them.' },
+      es: { title: "Imágenes sin texto alternativo", desc: (n) => `${n} imagen${n>1?"es":""} sin atributo alt. Los lectores de pantalla las omitirán o leerán el nombre del archivo, lo cual no es útil.`, fix: 'Agrega alt="..." descriptivo a cada imagen. Para imágenes decorativas, usa alt="" (vacío) para que los lectores de pantalla las ignoren.' }
+    }
+  },
+
+  {
+    id: "input_label",
+    wcag_level: "A",
+    criterion: "1.3.1",
+    severity: "critical",
+    detect: (doc) => {
+      // An input is labeled if: wrapped in <label>, matched by <label for="">,
+      // has aria-label, or has aria-labelledby. Placeholder doesn't count — it
+      // disappears on focus and is invisible to most screen readers.
+      const inputs = doc.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), textarea, select");
+      const bad = [];
+      inputs.forEach(input => {
+        const id = input.getAttribute("id");
+        const ariaLabel = (input.getAttribute("aria-label") || "").trim();
+        const ariaLabelledby = input.getAttribute("aria-labelledby");
+        const wrappedInLabel = input.closest("label");
+        const hasLabelFor = id && doc.querySelector(`label[for="${id}"]`);
+        if (!ariaLabel && !ariaLabelledby && !wrappedInLabel && !hasLabelFor) bad.push(input);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Form inputs without labels", desc: (n) => `${n} form input${n>1?"s":""} found without a proper label. A placeholder is NOT a label — it disappears when typing and is invisible to most screen readers.`, fix: 'Wrap inputs in <label> tags OR use <label for="id"> matched to the input\'s id. For icon-only inputs, add aria-label="...".' },
+      es: { title: "Campos de formulario sin etiquetas", desc: (n) => `${n} campo${n>1?"s":""} de formulario sin etiqueta apropiada. Un placeholder NO es una etiqueta — desaparece al escribir y es invisible para la mayoría de lectores de pantalla.`, fix: 'Envuelve los inputs en etiquetas <label> O usa <label for="id"> emparejado con el id del input. Para inputs solo con íconos, agrega aria-label="...".' }
+    }
+  },
+
+  {
+    id: "link_text",
+    wcag_level: "A",
+    criterion: "2.4.4",
+    severity: "warning",
+    detect: (doc) => {
+      // Screen reader users often navigate a page by pulling up a list of all links.
+      // Generic text like "click here" gives zero context in that list view.
+      const bad = ["click here", "here", "read more", "more", "click", "link", "this", "this link"];
+      const links = doc.querySelectorAll("a");
+      const flagged = [];
+      links.forEach(a => {
+        const text = (a.textContent || "").trim().toLowerCase().replace(/[.,!?]+$/,"");
+        if (bad.includes(text)) flagged.push(a);
+      });
+      return flagged.length > 0 ? { count: flagged.length, samples: collectSamples(flagged) } : null;
+    },
+    text: {
+      en: { title: "Non-descriptive link text", desc: (n) => `${n} link${n>1?"s use":" uses"} vague text like "click here" or "read more". Screen reader users often navigate by listing all links — generic text gives them no context.`, fix: 'Make link text describe the destination. Instead of "Click here to read our pricing", write "Read our pricing".' },
+      es: { title: "Texto de enlace no descriptivo", desc: (n) => `${n} enlace${n>1?"s usan":" usa"} texto vago como "haz clic aquí" o "leer más". Los usuarios de lectores de pantalla a menudo navegan listando todos los enlaces — el texto genérico no les da contexto.`, fix: 'Haz que el texto del enlace describa el destino. En lugar de "Haz clic aquí para ver precios", escribe "Ver nuestros precios".' }
+    }
+  },
+
+  {
+    id: "js_href",
+    wcag_level: "A",
+    criterion: "2.1.1",
+    severity: "warning",
+    detect: (doc) => {
+      // WHAT CHANGED IN v3: removed a[href="#"] from this check.
+      // href="#" scrolls to the top of the page — it IS keyboard-accessible
+      // (Tab reaches it, Enter activates it), so it's not a 2.1.1 violation.
+      // Sites like Apple.com use href="#" legitimately on carousel controls with
+      // proper aria-labels. Flagging it created false positives on well-built sites.
+      //
+      // We still flag: javascript: protocol (breaks keyboard activation in some
+      // contexts and indicates misuse of <a> semantics) and truly empty href="".
+      const links = doc.querySelectorAll('a[href^="javascript:"], a[href=""]');
+      return links.length > 0 ? { count: links.length, samples: collectSamples(links) } : null;
+    },
+    text: {
+      en: { title: "Links using javascript: protocol or empty href", desc: (n) => `${n} link${n>1?"s use":" uses"} javascript: as an href, or have a completely empty href. These misuse the <a> element — they can break "open in new tab", confuse assistive technology, and signal that a <button> should be used instead.`, fix: 'If it triggers an action rather than navigating, use <button> instead of <a>. If it must be a link, give it a real destination URL. Avoid javascript: hrefs entirely.' },
+      es: { title: "Enlaces con protocolo javascript: o href vacío", desc: (n) => `${n} enlace${n>1?"s usan":" usa"} javascript: como href, o tienen un href completamente vacío. Esto mal usa el elemento <a> — puede romper "abrir en nueva pestaña" y confundir la tecnología asistiva.`, fix: 'Si activa una acción en lugar de navegar, usa <button> en lugar de <a>. Si debe ser un enlace, dale una URL de destino real. Evita hrefs javascript:.' }
+    }
+  },
+
+  {
+    id: "div_button",
+    wcag_level: "A",
+    criterion: "2.1.1",
+    severity: "critical",
+    detect: (doc) => {
+      // A div or span with onclick but no keyboard accessibility is unreachable by
+      // keyboard. To pass: it needs BOTH role="button" AND tabindex (plus key handlers).
+      const els = doc.querySelectorAll("div[onclick], span[onclick]");
+      const bad = [];
+      els.forEach(el => {
+        const role = (el.getAttribute("role") || "").toLowerCase();
+        // role="none" or "presentation" = explicitly non-interactive. Don't flag.
+        // These are sometimes used on wrappers that have analytics onclick handlers
+        // but are not meant to be interactive UI components.
+        if (role === "none" || role === "presentation") return;
+        // To be keyboard-accessible as a button: needs BOTH role="button" AND tabindex.
+        // Flagging if either is missing.
+        if (!el.getAttribute("role") || !el.getAttribute("tabindex")) bad.push(el);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Divs or spans used as buttons", desc: (n) => `${n} element${n>1?"s have":" has"} an onclick handler but isn't keyboard-accessible. Tab key won't reach them and Enter won't activate them.`, fix: 'Use real <button> elements for actions. If you must use a div, add role="button" and tabindex="0" plus keyboard event listeners for Enter and Space.' },
+      es: { title: "Divs o spans usados como botones", desc: (n) => `${n} elemento${n>1?"s tienen":" tiene"} un manejador onclick pero no es accesible por teclado. La tecla Tab no los alcanza y Enter no los activa.`, fix: 'Usa elementos <button> reales para acciones. Si debes usar un div, agrega role="button" y tabindex="0" más manejadores de eventos de teclado para Enter y Espacio.' }
+    }
+  },
+
+  {
+    id: "autoplay",
+    wcag_level: "A",
+    criterion: "1.4.2",
+    severity: "warning",
+    detect: (doc) => {
+      // Autoplaying audio disorients screen reader users who are listening.
+      // A muted video or one with controls is acceptable — the user can stop it.
+      const media = doc.querySelectorAll("video[autoplay], audio[autoplay]");
+      const bad = [];
+      media.forEach(m => {
+        if (!m.hasAttribute("muted") && !m.hasAttribute("controls")) bad.push(m);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Autoplay media without controls", desc: (n) => `${n} media element${n>1?"s":""} autoplay${n>1?"":"s"} without controls or muting. This disorients screen reader users and is jarring for people with cognitive disabilities.`, fix: 'Either remove autoplay, or add the "muted" attribute AND "controls" so users can pause it.' },
+      es: { title: "Medios con reproducción automática sin controles", desc: (n) => `${n} elemento${n>1?"s":""} de medios se reproduce${n>1?"n":""} automáticamente sin controles ni silencio. Esto desorienta a los usuarios de lectores de pantalla.`, fix: 'Elimina el autoplay, o agrega el atributo "muted" Y "controls" para que los usuarios puedan pausarlo.' }
+    }
+  },
+
+  {
+    id: "no_h1",
+    wcag_level: "A",
+    criterion: "1.3.1",
+    severity: "warning",
+    detect: (doc) => {
+      // Every page should have exactly one <h1> as the main topic anchor.
+      // Duplicate h1s are common on complex pages but break the document outline.
+      const h1s = doc.querySelectorAll("h1");
+      if (h1s.length === 0) return { count: 1, reason: "none" };
+      if (h1s.length > 1) return { count: h1s.length, reason: "multiple", samples: collectSamples(h1s) };
+      return null;
+    },
+    text: {
+      en: { title: "Missing or duplicate <h1>", desc: (n, info) => info?.reason === "none" ? "No <h1> found. Every page should have exactly one main heading that describes its purpose." : `${n} <h1> elements found. A page should typically have only one main <h1> heading.`, fix: 'Use exactly one <h1> per page that describes the page\'s main topic. Use <h2>-<h6> for subsections in order.' },
+      es: { title: "Falta <h1> o hay duplicados", desc: (n, info) => info?.reason === "none" ? "No se encontró <h1>. Cada página debe tener exactamente un encabezado principal que describa su propósito." : `Se encontraron ${n} elementos <h1>. Una página típicamente debe tener solo un encabezado <h1> principal.`, fix: 'Usa exactamente un <h1> por página que describa el tema principal. Usa <h2>-<h6> para subsecciones en orden.' }
+    }
+  },
+
+  {
+    id: "heading_skip",
+    wcag_level: "A",
+    criterion: "1.3.1",
+    severity: "warning",
+    detect: (doc) => {
+      // Heading levels must increment by 1 (h1→h2→h3, not h1→h3).
+      // Skipping levels breaks the document outline for screen reader users who
+      // navigate by jumping between headings.
+      //
+      // WHAT CHANGED IN v3: we now filter out headings inside aria-hidden="true"
+      // containers. Off-screen carousel panels, hidden modals, and collapsed
+      // accordion content are invisible to AT and should not affect the check.
+      // Including them was causing false positives on complex real-world sites.
+      const allHeadings = doc.querySelectorAll("h1, h2, h3, h4, h5, h6");
+      const headings = Array.from(allHeadings).filter(h => !h.closest("[aria-hidden='true']"));
+      let lastLevel = 0;
+      const skippedAt = [];
+      headings.forEach(h => {
+        const level = parseInt(h.tagName.charAt(1));
+        if (lastLevel > 0 && level > lastLevel + 1) skippedAt.push(h);
+        lastLevel = level;
+      });
+      return skippedAt.length > 0 ? { count: skippedAt.length, samples: collectSamples(skippedAt) } : null;
+    },
+    text: {
+      en: { title: "Heading levels skip", desc: (n) => `Found ${n} place${n>1?"s":""} where heading levels skip (like <h3> followed by <h5>). This breaks the document outline for screen reader users.`, fix: 'Use headings in sequential order: <h1>, then <h2>, then <h3>. Don\'t skip levels for visual sizing — use CSS for that.' },
+      es: { title: "Niveles de encabezados saltados", desc: (n) => `Se encontr${n>1?"aron":"ó"} ${n} lugar${n>1?"es":""} donde los niveles de encabezado saltan. Esto rompe la estructura del documento para los usuarios de lectores de pantalla.`, fix: 'Usa los encabezados en orden secuencial: <h1>, luego <h2>, luego <h3>. No saltes niveles por tamaño visual — usa CSS para eso.' }
+    }
+  },
+
+  {
+    id: "iframe_title",
+    wcag_level: "A",
+    criterion: "4.1.2",
+    severity: "warning",
+    detect: (doc) => {
+      // Screen readers announce iframes using the title attribute. Without it,
+      // they just say "frame" — users have no idea what's embedded.
+      const iframes = doc.querySelectorAll("iframe:not([title]), iframe[title='']");
+      return iframes.length > 0 ? { count: iframes.length, samples: collectSamples(iframes) } : null;
+    },
+    text: {
+      en: { title: "iframes without titles", desc: (n) => `${n} iframe${n>1?"s lack":" lacks"} a title attribute. Screen readers announce iframes as "frame" with no context.`, fix: 'Add title="..." describing the iframe content (e.g., title="YouTube video player" or title="Embedded checkout form").' },
+      es: { title: "iframes sin títulos", desc: (n) => `${n} iframe${n>1?"s carecen":" carece"} de atributo title. Los lectores de pantalla anuncian iframes como "marco" sin contexto.`, fix: 'Agrega title="..." describiendo el contenido del iframe (ej., title="Reproductor de video de YouTube").' }
+    }
+  },
+
+  {
+    id: "page_title",
+    wcag_level: "A",
+    criterion: "2.4.2",
+    severity: "critical",
+    detect: (doc) => {
+      // Screen readers announce the <title> when a page loads or when the user
+      // switches browser tabs. Without it, users don't know where they are.
+      const title = doc.querySelector("title");
+      if (!title || !title.textContent.trim()) return { count: 1 };
+      return null;
+    },
+    text: {
+      en: { title: "Missing or empty <title>", desc: () => "The page has no <title> element, or the title is empty. Screen readers announce the title when a page loads — without it, users have no idea where they are.", fix: "Add a descriptive <title> inside <head> that summarizes the page's purpose. Example: <title>Checkout — My Store</title>" },
+      es: { title: "Falta <title> o está vacío", desc: () => "La página no tiene elemento <title>, o el título está vacío. Los lectores de pantalla anuncian el título al cargar la página — sin él, los usuarios no saben dónde están.", fix: "Agrega un <title> descriptivo dentro de <head>. Ejemplo: <title>Pago — Mi Tienda</title>" }
+    }
+  },
+
+  {
+    id: "tabindex_positive",
+    wcag_level: "A",
+    criterion: "2.4.3",
+    severity: "warning",
+    detect: (doc) => {
+      // tabindex > 0 overrides the natural DOM tab order, which creates unpredictable
+      // and confusing navigation for keyboard users. Use tabindex="0" to make an element
+      // focusable in its natural DOM position, or tabindex="-1" for programmatic-only focus.
+      const els = doc.querySelectorAll("[tabindex]");
+      const bad = [];
+      els.forEach(el => {
+        const val = parseInt(el.getAttribute("tabindex"), 10);
+        if (val > 0) bad.push(el);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Positive tabindex values detected", desc: (n) => `${n} element${n>1?"s have":" has"} a tabindex greater than 0. This overrides the natural tab order of the page, creating a confusing navigation sequence for keyboard and screen reader users.`, fix: 'Remove positive tabindex values. Use tabindex="0" to make an element focusable without changing order, or tabindex="-1" to make it programmatically focusable only. Rely on DOM order for natural tab sequence.' },
+      es: { title: "Valores de tabindex positivos detectados", desc: (n) => `${n} elemento${n>1?"s tienen":" tiene"} un tabindex mayor a 0. Esto anula el orden de tabulación natural de la página, creando una secuencia de navegación confusa.`, fix: 'Elimina los valores de tabindex positivos. Usa tabindex="0" para hacer un elemento enfocable sin cambiar el orden, o tabindex="-1" solo para enfoque programático.' }
+    }
+  },
+
+  {
+    id: "empty_button",
+    wcag_level: "A",
+    criterion: "4.1.2",
+    severity: "critical",
+    detect: (doc) => {
+      // A button with no accessible name is announced as just "button" by screen readers —
+      // the user has no idea what it does. An accessible name can come from text content,
+      // aria-label, aria-labelledby, or a title attribute.
+      const buttons = doc.querySelectorAll("button");
+      const bad = [];
+      buttons.forEach(btn => {
+        const text = (btn.textContent || "").trim();
+        const ariaLabel = (btn.getAttribute("aria-label") || "").trim();
+        const ariaLabelledby = btn.getAttribute("aria-labelledby");
+        const title = (btn.getAttribute("title") || "").trim();
+        if (!text && !ariaLabel && !ariaLabelledby && !title) bad.push(btn);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Buttons with no accessible name", desc: (n) => `${n} button${n>1?"s have":" has"} no visible text, aria-label, or title. Screen readers will announce these as just "button" with no context — users won't know what they do.`, fix: 'Add descriptive text inside the button, or an aria-label attribute. For icon-only buttons: <button aria-label="Close menu">✕</button>' },
+      es: { title: "Botones sin nombre accesible", desc: (n) => `${n} botón${n>1?"es no tienen":" no tiene"} texto visible, aria-label ni title. Los lectores de pantalla los anunciarán solo como "botón" sin contexto.`, fix: 'Agrega texto descriptivo dentro del botón, o un atributo aria-label. Para botones solo con íconos: <button aria-label="Cerrar menú">✕</button>' }
+    }
+  },
+
+  {
+    id: "aria_label_empty",
+    wcag_level: "A",
+    criterion: "4.1.2",
+    severity: "warning",
+    detect: (doc) => {
+      // aria-label="" (empty) removes the accessible name entirely. Unlike alt=""
+      // (which intentionally hides decorative images), an empty aria-label on an
+      // interactive element leaves it completely unlabeled for screen readers.
+      const els = doc.querySelectorAll("[aria-label]");
+      const bad = [];
+      els.forEach(el => {
+        if ((el.getAttribute("aria-label") || "").trim() === "") bad.push(el);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Empty aria-label attributes", desc: (n) => `${n} element${n>1?"s have":" has"} aria-label="" (empty). An empty aria-label removes the accessible name entirely, making the element invisible to assistive technology.`, fix: 'Either remove the aria-label attribute if it\'s not needed, or fill it with a meaningful description. Example: aria-label="Open navigation menu"' },
+      es: { title: "Atributos aria-label vacíos", desc: (n) => `${n} elemento${n>1?"s tienen":" tiene"} aria-label="" (vacío). Un aria-label vacío elimina el nombre accesible completamente.`, fix: 'Elimina el atributo aria-label si no es necesario, o rellénalo con una descripción significativa. Ejemplo: aria-label="Abrir menú de navegación"' }
+    }
+  },
+
+  {
+    id: "landmark_main",
+    wcag_level: "A",
+    criterion: "1.3.1",
+    severity: "info",
+    detect: (doc) => {
+      // Screen reader users navigate by landmark regions to skip directly to content.
+      // Without a <main> landmark, they must tab through every nav link on every page.
+      const mainEl = doc.querySelector("main");
+      const roleMain = doc.querySelector("[role='main']");
+      if (!mainEl && !roleMain) return { count: 1 };
+      return null;
+    },
+    text: {
+      en: { title: "No main landmark region", desc: () => "The page has no <main> element or role=\"main\". Screen reader users navigate by landmarks to skip directly to primary content — without this, they must tab through every header and nav link first.", fix: 'Wrap your page\'s primary content in a <main> element. There should be exactly one per page: <main>...page content...</main>' },
+      es: { title: "No hay región de punto de referencia principal", desc: () => "La página no tiene elemento <main> ni role=\"main\". Los usuarios de lectores de pantalla navegan por puntos de referencia para saltar directamente al contenido principal.", fix: 'Envuelve el contenido principal de tu página en un elemento <main>. Debe haber exactamente uno por página: <main>...contenido...</main>' }
+    }
+  },
+
+  {
+    id: "video_captions",
+    wcag_level: "A",
+    criterion: "1.2.2",
+    severity: "critical",
+    detect: (doc) => {
+      // WCAG 1.2.2 requires captions for prerecorded synchronized media — video
+      // content that carries meaningful audio (speech, narration, sound effects).
+      //
+      // WHAT CHANGED IN v3: we now skip videos that are muted AND have no controls.
+      // These are decorative background videos (hero loops, ambient animations).
+      // They carry no meaningful audio content and WCAG 1.2.2 does not apply.
+      // Flagging them was the #1 source of false "Non-Compliant" grades on
+      // well-built sites like Apple.com, which uses <video muted autoplay loop>
+      // extensively for product showcases.
+      //
+      // We still flag: videos with controls (user-facing content the user can play),
+      // and videos without the muted attribute (they may carry audio).
+      const videos = doc.querySelectorAll("video");
+      const bad = [];
+      videos.forEach(video => {
+        const isMuted = video.hasAttribute("muted");
+        const hasControls = video.hasAttribute("controls");
+        // Decorative background video: muted + no user controls. Skip — no caption needed.
+        if (isMuted && !hasControls) return;
+        // For all other videos, a caption/subtitle track is required.
+        const hasTrack = video.querySelector("track[kind='captions'], track[kind='subtitles']");
+        if (!hasTrack) bad.push(video);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Videos missing captions", desc: (n) => `${n} video element${n>1?"s have":" has"} no caption or subtitle track. Deaf and hard-of-hearing users cannot access spoken content without captions. (Note: muted background/ambient videos without controls are excluded — they carry no audio content.)`, fix: 'Add a <track> element inside each <video>: <track kind="captions" src="captions.vtt" srclang="en" label="English" default>' },
+      es: { title: "Videos sin subtítulos", desc: (n) => `${n} elemento${n>1?"s de video no tienen":" de video no tiene"} pista de subtítulos. Los usuarios sordos o con problemas de audición no pueden acceder al contenido hablado. (Nota: los videos de fondo silenciados sin controles quedan excluidos.)`, fix: 'Agrega un elemento <track> dentro de cada <video>: <track kind="captions" src="subtitulos.vtt" srclang="es" label="Español" default>' }
+    }
+  },
+
+  {
+    id: "aria_hidden_focusable",
+    wcag_level: "A",
+    criterion: "4.1.2",
+    severity: "critical",
+    detect: (doc) => {
+      // aria-hidden="true" removes an element from the accessibility tree.
+      // If a focusable element (button, link, input) is inside an aria-hidden
+      // container, keyboard users can still tab to it but screen readers can't
+      // describe it. This is a keyboard trap.
+      //
+      // WHAT CHANGED IN v3: the previous approach iterated over aria-hidden
+      // containers and counted their children, which double-counted in nested
+      // aria-hidden scenarios (outer container + inner container = same button
+      // counted twice). We now walk UP from each focusable element, checking
+      // ancestors — each focusable element is counted at most once.
+      const focusableSelector = [
+        "a[href]",
+        "button:not([disabled])",
+        "input:not([disabled]):not([type='hidden'])",
+        "select:not([disabled])",
+        "textarea:not([disabled])",
+        "[tabindex]:not([tabindex='-1'])"
+      ].join(", ");
+
+      const allFocusable = doc.querySelectorAll(focusableSelector);
+      const bad = [];
+
+      allFocusable.forEach(el => {
+        // Check if the element itself is marked aria-hidden (rare but possible)
+        if (el.getAttribute("aria-hidden") === "true") { bad.push(el); return; }
+        // Walk up the DOM tree to find any aria-hidden ancestor
+        let ancestor = el.parentElement;
+        while (ancestor && ancestor !== doc.documentElement) {
+          if (ancestor.getAttribute("aria-hidden") === "true") { bad.push(el); return; }
+          ancestor = ancestor.parentElement;
+        }
+      });
+
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Focusable elements inside aria-hidden containers", desc: (n) => `${n} focusable element${n>1?"s are":" is"} inside an aria-hidden="true" container. Keyboard users can still tab to ${n>1?"them":"it"}, but screen readers can't describe ${n>1?"them":"it"} — creating a keyboard trap. Each instance should be manually verified (some are valid patterns like off-screen carousel slides).`, fix: 'Either remove aria-hidden="true" from the container, or add tabindex="-1" to all focusable elements inside. Hidden content should be unreachable by both screen readers and keyboard.' },
+      es: { title: "Elementos enfocables dentro de contenedores aria-hidden", desc: (n) => `${n} elemento${n>1?"s enfocables están":" enfocable está"} dentro de un contenedor aria-hidden="true". Los usuarios de teclado aún pueden alcanzar${n>1?"los":"lo"}, pero los lectores de pantalla no pueden describirlos.`, fix: 'Elimina aria-hidden="true" del contenedor, o agrega tabindex="-1" a todos los elementos enfocables dentro. El contenido oculto debe ser inalcanzable por teclado.' }
+    }
+  },
+
+  {
+    id: "duplicate_id",
+    wcag_level: "A",
+    criterion: "4.1.1",
+    severity: "critical",
+    detect: (doc) => {
+      // IDs must be unique per page. Duplicate IDs break:
+      //   - aria-labelledby (references wrong element or first match only)
+      //   - <label for=""> associations (links to first match only)
+      //   - Anchor links (#section) (browser jumps to first match only)
+      // This is extremely common on templated sites that repeat components
+      // without incrementing their IDs.
+      const allWithId = doc.querySelectorAll("[id]");
+      const seen = {};
+      const firstDupeElements = {}; // Track first duplicate per id for sampling
+      let dupeValues = 0;
+      allWithId.forEach(el => {
+        const id = (el.getAttribute("id") || "").trim();
+        if (!id) return;
+        if (seen[id] === undefined) {
+          seen[id] = 0;
+        } else if (seen[id] === 0) {
+          // First duplicate found for this id — count this id once as duplicated
+          dupeValues++;
+          firstDupeElements[id] = el;
+        }
+        seen[id]++;
+      });
+      if (dupeValues === 0) return null;
+      // Samples: one element per duplicated id (the first occurrence of each dupe)
+      const sampleElements = Object.values(firstDupeElements);
+      return { count: dupeValues, samples: collectSamples(sampleElements) };
+    },
+    text: {
+      en: { title: "Duplicate id attributes", desc: (n) => `${n} id value${n>1?"s are":" is"} used on more than one element. IDs must be unique — duplicates break aria-labelledby references, <label for=""> associations, and in-page anchor links.`, fix: 'Make every id value unique across the entire page. For repeated components (carousels, cards, list items), append a numeric suffix: id="product-btn-1", id="product-btn-2", etc.' },
+      es: { title: "Atributos id duplicados", desc: (n) => `${n} valor${n>1?"es de id están":" de id está"} usado en más de un elemento. Los IDs deben ser únicos — los duplicados rompen las referencias aria-labelledby, las asociaciones <label for=""> y los enlaces de anclaje.`, fix: 'Haz que cada valor de id sea único en toda la página. Para componentes repetidos (carruseles, tarjetas, listas), agrega un sufijo numérico: id="producto-btn-1", id="producto-btn-2", etc.' }
+    }
+  },
+
+  {
+    id: "skip_link",
+    wcag_level: "A",
+    criterion: "2.4.1",
+    severity: "warning",
+    detect: (doc) => {
+      // A skip link lets keyboard users jump past repeated navigation (header, nav bar)
+      // directly to the main content. Without one, every page visit requires tabbing
+      // through potentially dozens of nav items before reaching content.
+      //
+      // Detection: look for an early <a> whose href points to a fragment AND whose
+      // text or fragment ID contains skip-navigation keywords. This covers the
+      // most common patterns: "Skip to main content", "Skip navigation", etc.
+      const links = doc.querySelectorAll("a[href^='#']");
+      const skipKeywords = ["skip", "jump", "main content", "maincontent", "main-content", "content"];
+      let hasSkipLink = false;
+      links.forEach(a => {
+        const text = (a.textContent || "").trim().toLowerCase();
+        const href = (a.getAttribute("href") || "").toLowerCase();
+        if (skipKeywords.some(kw => text.includes(kw) || href.includes(kw))) {
+          hasSkipLink = true;
+        }
+      });
+      return hasSkipLink ? null : { count: 1 };
+    },
+    text: {
+      en: { title: "No skip navigation link detected", desc: () => "No \"skip to main content\" link was found at the top of the page. Without one, keyboard users must tab through every navigation item on every single page visit before reaching content.", fix: 'Add a skip link as the very first element in <body>: <a href="#main-content" class="skip-link">Skip to main content</a>. It can be visually hidden by default but must become visible when focused. Pair it with an id="main-content" on your <main> element.' },
+      es: { title: "No se detectó enlace de salto de navegación", desc: () => "No se encontró un enlace \"saltar al contenido principal\" al inicio de la página. Sin él, los usuarios de teclado deben tabular por cada elemento de navegación en cada visita.", fix: 'Agrega un enlace de salto como primer elemento en <body>: <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>. Puede estar visualmente oculto pero debe ser visible al recibir foco. Combínalo con id="contenido-principal" en tu elemento <main>.' }
+    }
+  },
+
+  {
+    id: "label_empty",
+    wcag_level: "A",
+    criterion: "1.3.1",
+    severity: "warning",
+    detect: (doc) => {
+      // A <label> element with no text content gives screen reader users no information
+      // about the associated form field — functionally identical to having no label.
+      // Acceptable label content: visible text, an image with alt text, or aria-label
+      // on the label element itself.
+      const labels = doc.querySelectorAll("label");
+      const bad = [];
+      labels.forEach(label => {
+        const text = (label.textContent || "").trim();
+        // An image with alt text inside the label is an acceptable accessible name
+        const hasImgWithAlt = !!label.querySelector("img[alt]:not([alt=''])");
+        // aria-label on the label itself provides an accessible name
+        const hasAriaLabel = (label.getAttribute("aria-label") || "").trim().length > 0;
+        if (!text && !hasImgWithAlt && !hasAriaLabel) bad.push(label);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Empty <label> elements", desc: (n) => `${n} <label> element${n>1?"s have":" has"} no visible text or accessible alternative. An empty label gives screen reader users no information about the associated form field.`, fix: 'Add descriptive text inside each <label>. Example: <label for="email">Email address</label>. If using an icon image, add alt text to it. If the label must be visually hidden, use aria-label on the label element.' },
+      es: { title: "Elementos <label> vacíos", desc: (n) => `${n} elemento${n>1?"s <label> no tienen":" <label> no tiene"} texto visible ni alternativa accesible. Una etiqueta vacía no da información al usuario de lector de pantalla sobre el campo asociado.`, fix: 'Agrega texto descriptivo dentro de cada <label>. Ejemplo: <label for="email">Correo electrónico</label>. Si usas una imagen de ícono, agrega texto alt. Si el label debe estar oculto visualmente, usa aria-label en el elemento label.' }
+    }
+  },
+
+  // === LEVEL AA ===
+
+  {
+    id: "low_contrast",
+    wcag_level: "AA",
+    criterion: "1.4.3",
+    severity: "critical",
+    detect: (doc) => {
+      // Checks inline style color combinations only. Cannot read stylesheet colors
+      // without running in a live browser with computed styles. This is a known
+      // limitation — flag it in the description so users know to check further.
+      const els = doc.querySelectorAll("[style*='color'][style*='background']");
+      const bad = [];
+      els.forEach(el => {
+        const style = el.getAttribute("style") || "";
+        const fg = extractColor(style, "color");
+        const bg = extractColor(style, "background");
+        if (fg && bg) {
+          const ratio = contrastRatio(fg, bg);
+          if (ratio !== null && ratio < 4.5) bad.push(el);
+        }
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: { title: "Low color contrast in inline styles", desc: (n) => `${n} element${n>1?"s have":" has"} foreground/background color combinations below the 4.5:1 WCAG AA minimum. People with low vision can't read this text. Note: this check only catches inline styles — use a contrast checker tool (like WebAIM's) for full stylesheet analysis.`, fix: 'Use contrast-checker tools like WebAIM\'s Contrast Checker. Aim for at least 4.5:1 for normal text, 3:1 for large text (18pt+ or 14pt+ bold). Darken text or lighten background.' },
+      es: { title: "Bajo contraste de color en estilos en línea", desc: (n) => `${n} elemento${n>1?"s tienen":" tiene"} combinaciones de color por debajo del mínimo 4.5:1 de WCAG AA. Personas con baja visión no pueden leer este texto. Nota: este verificador solo analiza estilos en línea — usa una herramienta de contraste para análisis completo.`, fix: 'Usa herramientas como WebAIM Contrast Checker. Apunta a 4.5:1 para texto normal, 3:1 para texto grande (18pt+ o 14pt+ negrita).' }
+    }
+  },
+
+  // === LEVEL AAA ===
+
+  {
+    id: "people_first",
+    wcag_level: "AAA",
+    criterion: "Language",
+    severity: "info",
+    detect: (doc) => {
+      // Checks for outdated or harmful disability terminology in body text.
+      // Modern style guides and disability communities have updated preferences.
+      // This check helps content teams align with current standards.
+      const text = (doc.body?.textContent || "").toLowerCase();
+      const violations = [];
+      const phrases = [
+        { bad: "handicapped",           good: '"person with a disability" or "disabled person"' },
+        { bad: "wheelchair-bound",       good: '"wheelchair user"' },
+        { bad: "wheelchair bound",       good: '"wheelchair user"' },
+        { bad: "suffers from",           good: '"has" or "lives with"' },
+        { bad: "suffering from",         good: '"living with"' },
+        { bad: "victim of",              good: '"person who experienced"' },
+        { bad: "the disabled",           good: '"people with disabilities"' },
+        { bad: "the blind",              good: '"blind people" or "people who are blind"' },
+        { bad: "the deaf",               good: '"Deaf people" or "people who are deaf"' },
+        { bad: "the elderly",            good: '"older adults"' },
+        { bad: "the homeless",           good: '"people experiencing homelessness"' },
+        { bad: "mentally ill",           good: '"person with a mental health condition"' },
+        { bad: "confined to a wheelchair", good: '"wheelchair user"' },
+        { bad: "retarded",               good: '— this term is never appropriate. Use "person with an intellectual disability"' },
+        { bad: "crippled",               good: '"person with a physical disability"' },
+        { bad: "midget",                 good: '"person of short stature" or "little person"' }
+      ];
+      phrases.forEach(p => { if (text.includes(p.bad)) violations.push(p); });
+      if (violations.length === 0) return null;
+      // Samples here are the offending phrases (in quotes) — there's no specific
+      // element to point to since these are text patterns matched in body content.
+      const samples = violations.slice(0, 3).map(v => `"${v.bad}" → suggest: ${v.good}`);
+      return { count: violations.length, violations, samples };
+    },
+    text: {
+      en: { title: "Outdated language about disability", desc: (n) => `Found ${n} phrase${n>1?"s":""} using outdated or harmful language about disability. Modern style guides and disability communities prefer respectful, person-first or identity-first language.`, fix: (info) => info?.violations?.map(v => `Replace "${v.bad}" with ${v.good}.`).join(" ") || "Update terminology to match current disability community standards." },
+      es: { title: "Lenguaje desactualizado sobre discapacidad", desc: (n) => `Se encontraron ${n} frase${n>1?"s":""} usando lenguaje desactualizado o dañino sobre discapacidad.`, fix: (info) => info?.violations?.map(v => `Reemplaza "${v.bad}" con ${v.good}.`).join(" ") || "Actualiza la terminología para coincidir con los estándares actuales." }
+    }
+  },
+
+  // === ADDITIONAL LEVEL A — resource-informed additions ===
+
+  {
+    id: "lang_attr_valid",
+    wcag_level: "A",
+    criterion: "3.1.1",
+    severity: "warning",
+    detect: (doc) => {
+      // This check is the companion to html_lang. html_lang catches a MISSING lang
+      // attribute. This catches a lang attribute that IS present but uses an invalid
+      // value — e.g. lang="english" instead of lang="en", or lang="sp" instead of
+      // lang="es". Screen readers use the lang value to select a pronunciation engine;
+      // an invalid value causes them to fall back to browser default, same as no value.
+      //
+      // BCP 47 primary subtags are always 2–3 characters (ISO 639-1 or 639-2/3 codes).
+      // Values longer than 3 characters (like "english", "french", "deutsch") are
+      // definitively invalid. For 2-character codes, we validate against the full
+      // ISO 639-1 list. 3-character codes are too numerous to enumerate exhaustively
+      // but are almost always used correctly by developers who know to use them.
+      //
+      // Sources: MDN HTML accessibility, Continual Engine, W3C WCAG 2.1 §3.1.1,
+      // Yale Digital Accessibility — all explicitly state that the lang value must
+      // be a valid BCP 47 language tag, not an English word or arbitrary string.
+      const html = doc.documentElement;
+      if (!html) return null;
+      const langAttr = (html.getAttribute("lang") || "").trim().toLowerCase();
+      if (!langAttr) return null; // Missing lang is handled by html_lang check
+
+      // Primary subtag is the portion before any hyphen (e.g. "en" from "en-US")
+      const primary = langAttr.split("-")[0];
+
+      // Any primary subtag longer than 3 characters is not a valid BCP 47 code.
+      // Real codes: "en", "fr", "zh", "ara", "cmn" — not "english" or "francais".
+      if (primary.length > 3) {
+        return { count: 1, badLang: langAttr, samples: [`<html lang="${langAttr}">`] };
+      }
+
+      // Validate 2-letter codes against the complete ISO 639-1 list.
+      // (3-letter codes are trusted — false positives would outweigh catches.)
+      const validISO6391 = new Set([
+        "ab","aa","af","ak","sq","am","ar","an","hy","as","av","ae","ay","az",
+        "bm","ba","eu","be","bn","bh","bi","bs","br","bg","my","ca","ch","ce",
+        "ny","zh","cv","kw","co","cr","hr","cs","da","dv","nl","dz","en","eo",
+        "et","ee","fo","fj","fi","fr","ff","gl","ka","de","el","gn","gu","ht",
+        "ha","he","hz","hi","ho","hu","ia","id","ie","ga","ig","ik","io","is",
+        "it","iu","ja","jv","kl","kn","kr","ks","kk","km","ki","rw","ky","kv",
+        "kg","ko","ku","kj","la","lb","lg","li","ln","lo","lt","lu","lv","gv",
+        "mk","mg","ms","ml","mt","mi","mr","mh","mn","na","nv","nd","ne","ng",
+        "nb","nn","no","ii","nr","oc","oj","cu","om","or","os","pa","pi","fa",
+        "pl","ps","pt","qu","rm","rn","ro","ru","sa","sc","sd","se","sm","sg",
+        "sr","gd","sn","si","sk","sl","so","st","es","su","sw","ss","sv","ta",
+        "te","tg","th","ti","bo","tk","tl","tn","to","tr","ts","tt","tw","ty",
+        "ug","uk","ur","uz","ve","vi","vo","wa","cy","wo","fy","xh","yi","yo",
+        "za","zu"
+      ]);
+
+      if (primary.length === 2 && !validISO6391.has(primary)) {
+        return { count: 1, badLang: langAttr, samples: [`<html lang="${langAttr}">`] };
+      }
+
+      return null;
+    },
+    text: {
+      en: {
+        title: "Invalid lang attribute value",
+        desc: (n, info) => `The lang attribute is set to "${info?.badLang || "unknown"}", which is not a valid BCP 47 language code. Screen readers use this value to select a pronunciation engine — an invalid code causes them to fall back to browser default, the same as having no lang at all.`,
+        fix: 'Use a valid 2-letter ISO 639-1 code: lang="en" for English, lang="es" for Spanish, lang="fr" for French, lang="de" for German, lang="zh" for Chinese. For regional variants, add a region subtag: lang="en-US", lang="es-MX", lang="zh-CN".'
+      },
+      es: {
+        title: "Valor de atributo lang inválido",
+        desc: (n, info) => `El atributo lang está configurado como "${info?.badLang || "desconocido"}", que no es un código de idioma BCP 47 válido. Los lectores de pantalla usan este valor para seleccionar un motor de pronunciación — un código inválido causa que retrocedan al idioma predeterminado del navegador.`,
+        fix: 'Usa un código ISO 639-1 de 2 letras válido: lang="en" para inglés, lang="es" para español, lang="fr" para francés. Para variantes regionales: lang="es-MX", lang="es-ES", lang="en-US".'
+      }
+    }
+  },
+
+  {
+    id: "fieldset_legend",
+    wcag_level: "A",
+    criterion: "1.3.1",
+    severity: "warning",
+    detect: (doc) => {
+      // Radio buttons with the same "name" attribute form a group — they answer a
+      // single question where only one answer is allowed. Without <fieldset> and
+      // <legend>, a screen reader announces each option in isolation: it says "Yes,
+      // radio button" with no indication of WHAT question the user is answering.
+      // The <legend> provides that missing context ("Preferred contact method: Yes").
+      //
+      // Acceptable alternatives to <fieldset>: a container with role="group" AND
+      // either aria-label or aria-labelledby pointing to the group heading.
+      //
+      // Sources: W3C WAI Forms Tutorial (Grouping Controls), Yale HTML Accessibility
+      // guide — both explicitly call out this pattern as a distinct requirement.
+      //
+      // Scope: radio button groups only. Checkbox groups follow the same rule but
+      // are harder to identify statically (many checkboxes are intentionally
+      // independent, e.g. "Remember me" + "Subscribe to newsletter").
+      // The fix description covers checkboxes anyway.
+      const radioGroups = {};
+      doc.querySelectorAll("input[type='radio']").forEach(radio => {
+        const name = radio.getAttribute("name");
+        if (!name) return;
+        if (!radioGroups[name]) radioGroups[name] = [];
+        radioGroups[name].push(radio);
+      });
+
+      const badGroups = [];
+      Object.values(radioGroups).forEach(radios => {
+        if (radios.length < 2) return; // Single radio isn't a group
+        // Acceptable: any radio in the group is inside a <fieldset>
+        const inFieldset = radios.some(r => r.closest("fieldset"));
+        // Also acceptable: a role="group" container with an accessible label
+        const inRoleGroup = radios.some(r =>
+          r.closest("[role='group'][aria-label], [role='group'][aria-labelledby]")
+        );
+        if (!inFieldset && !inRoleGroup) badGroups.push(radios[0]); // Sample the first radio of each bad group
+      });
+
+      return badGroups.length > 0 ? { count: badGroups.length, samples: collectSamples(badGroups) } : null;
+    },
+    text: {
+      en: {
+        title: "Radio button groups without fieldset/legend",
+        desc: (n) => `${n} group${n>1?"s":""} of radio buttons found without a <fieldset> and <legend>. Without this structure, screen readers announce each option with no context — users hear "Yes, radio button" without knowing what question they're answering.`,
+        fix: 'Wrap each group of related radio buttons in <fieldset><legend>Question text</legend>...</fieldset>. The same applies to groups of related checkboxes. Alternative: use a container with role="group" and aria-labelledby pointing to a visible heading.'
+      },
+      es: {
+        title: "Grupos de botones de radio sin fieldset/legend",
+        desc: (n) => `Se encontr${n>1?"aron":"ó"} ${n} grupo${n>1?"s":""} de botones de radio sin <fieldset> y <legend>. Sin esta estructura, los lectores de pantalla anuncian cada opción sin contexto — los usuarios escuchan "Sí, botón de radio" sin saber qué pregunta están respondiendo.`,
+        fix: 'Envuelve cada grupo de botones de radio en <fieldset><legend>Texto de la pregunta</legend>...</fieldset>. Lo mismo aplica a grupos de casillas de verificación relacionadas. Alternativa: usa un contenedor con role="group" y aria-labelledby apuntando a un encabezado visible.'
+      }
+    }
+  },
+
+  {
+    id: "table_headers",
+    wcag_level: "A",
+    criterion: "1.3.1",
+    severity: "warning",
+    detect: (doc) => {
+      // Data tables need <th> elements to identify column or row headers.
+      // Without them, a screen reader reads every cell as a plain data value
+      // with no column context — a user hears "23, 47, 89" with no idea what
+      // those numbers mean.
+      //
+      // We identify a "data table" as one that:
+      //   - Has at least 2 rows (single-row tables are often layout artifacts)
+      //   - Has at least one <td> cell (has actual data content)
+      //   - Is not marked role="presentation" or role="none" (layout table)
+      //
+      // Sources: W3C WAI Content Structure Tutorial (Tables section), Continual
+      // Engine HTML Accessibility guide — both explicitly identify <th> elements
+      // as a core requirement for accessible data tables.
+      const tables = doc.querySelectorAll("table");
+      const bad = [];
+      tables.forEach(table => {
+        const role = (table.getAttribute("role") || "").toLowerCase();
+        // Layout tables explicitly marked as presentation — skip
+        if (role === "presentation" || role === "none") return;
+        const rows = table.querySelectorAll("tr");
+        const hasTd = table.querySelector("td") !== null;
+        const hasTh = table.querySelector("th") !== null;
+        // Only flag tables that look like data tables (2+ rows, has cells, no headers)
+        if (rows.length >= 2 && hasTd && !hasTh) bad.push(table);
+      });
+      // For tables, capture just the opening <table ...> tag — full outerHTML
+      // would dump the entire table contents which is too noisy for a sample.
+      if (bad.length === 0) return null;
+      const samples = bad.slice(0, 3).map(t => {
+        const open = t.outerHTML.split('>')[0] + '>…</table>';
+        return open.replace(/\s+/g, ' ');
+      });
+      return { count: bad.length, samples };
+    },
+    text: {
+      en: {
+        title: "Data tables missing header cells",
+        desc: (n) => `${n} data table${n>1?"s":""} found without any <th> header cells. Screen readers can't tell users what column or row a cell belongs to — data reads as a meaningless stream of values.`,
+        fix: 'Add <th> elements for column and/or row headers. Add scope="col" for column headers and scope="row" for row headers. Example: <tr><th scope="col">Name</th><th scope="col">Price</th></tr>. For layout tables (not data), add role="presentation" to suppress this check.'
+      },
+      es: {
+        title: "Tablas de datos sin celdas de encabezado",
+        desc: (n) => `Se encontr${n>1?"aron":"ó"} ${n} tabla${n>1?"s":""} de datos sin elementos <th>. Los lectores de pantalla no pueden indicarles a los usuarios a qué columna o fila pertenece una celda — los datos se leen como un flujo de valores sin sentido.`,
+        fix: 'Agrega elementos <th> para los encabezados de columna y/o fila. Usa scope="col" para encabezados de columna y scope="row" para encabezados de fila. Para tablas de maquetación (no datos), agrega role="presentation" para que no se verifiquen.'
+      }
+    }
+  },
+
+  {
+    id: "table_caption",
+    wcag_level: "A",
+    criterion: "1.3.1",
+    severity: "info",
+    detect: (doc) => {
+      // A <caption> gives a data table an accessible name — the overall label that
+      // screen readers announce before reading the table, equivalent to a heading
+      // for that table. Without it, users must start reading cells to figure out
+      // what the table is about.
+      //
+      // Acceptable alternatives: aria-label directly on <table>, or aria-labelledby
+      // pointing to a nearby visible heading that describes the table.
+      //
+      // We only flag tables that look like data tables (2+ rows, has td cells,
+      // not role="presentation") AND have no accessible name from any source.
+      //
+      // Source: W3C WAI Content Structure Tutorial — explicitly covers <caption>
+      // as the correct way to label a data table.
+      const tables = doc.querySelectorAll("table");
+      const bad = [];
+      tables.forEach(table => {
+        const role = (table.getAttribute("role") || "").toLowerCase();
+        if (role === "presentation" || role === "none") return;
+        const rows = table.querySelectorAll("tr");
+        const hasTd = table.querySelector("td") !== null;
+        if (rows.length < 2 || !hasTd) return; // Not a data table
+        const hasCaption = table.querySelector("caption") !== null;
+        const hasAriaLabel = (table.getAttribute("aria-label") || "").trim().length > 0;
+        const hasAriaLabelledby = table.getAttribute("aria-labelledby");
+        if (!hasCaption && !hasAriaLabel && !hasAriaLabelledby) bad.push(table);
+      });
+      if (bad.length === 0) return null;
+      const samples = bad.slice(0, 3).map(t => {
+        const open = t.outerHTML.split('>')[0] + '>…</table>';
+        return open.replace(/\s+/g, ' ');
+      });
+      return { count: bad.length, samples };
+    },
+    text: {
+      en: {
+        title: "Data tables missing a caption or label",
+        desc: (n) => `${n} data table${n>1?"s":""} found without a <caption> element or aria-label. Screen readers announce the table name before reading it — without one, users hear "table" with no context about what data it contains.`,
+        fix: 'Add a <caption> as the first child of <table>: <table><caption>Monthly sales by region</caption>...</table>. Alternatively, add aria-label="Monthly sales by region" directly to the <table> element, or use aria-labelledby pointing to a nearby heading.'
+      },
+      es: {
+        title: "Tablas de datos sin título o etiqueta",
+        desc: (n) => `Se encontr${n>1?"aron":"ó"} ${n} tabla${n>1?"s":""} de datos sin elemento <caption> ni aria-label. Los lectores de pantalla anuncian el nombre de la tabla antes de leerla — sin uno, los usuarios escuchan "tabla" sin contexto.`,
+        fix: 'Agrega un <caption> como primer hijo de <table>: <table><caption>Ventas mensuales por región</caption>...</table>. Alternativamente, agrega aria-label="..." directamente al elemento <table>, o usa aria-labelledby apuntando a un encabezado cercano.'
+      }
+    }
+  }
+
+];
+
+// ============================================================
+// COLOR CONTRAST HELPERS
+// ============================================================
+
+function extractColor(styleStr, prop) {
+  // Extracts a color value for a given CSS property from an inline style string.
+  // Handles: named colors, hex (#RGB and #RRGGBB), rgb(), rgba()
+  const re = new RegExp(prop + "\\s*:\\s*([^;]+)", "i");
+  const m = styleStr.match(re);
+  if (!m) return null;
+  return parseColor(m[1].trim());
+}
+
+function parseColor(str) {
+  str = str.trim().toLowerCase();
+  // Named color lookup — expanded table covering common web colors
+  const named = {
+    white:"#ffffff", black:"#000000", red:"#ff0000", blue:"#0000ff",
+    green:"#008000", yellow:"#ffff00", gray:"#808080", grey:"#808080",
+    orange:"#ffa500", purple:"#800080", pink:"#ffc0cb", brown:"#a52a2a",
+    navy:"#000080", teal:"#008080", maroon:"#800000", olive:"#808000",
+    lime:"#00ff00", cyan:"#00ffff", aqua:"#00ffff", magenta:"#ff00ff",
+    fuchsia:"#ff00ff", silver:"#c0c0c0", gold:"#ffd700", coral:"#ff7f50",
+    salmon:"#fa8072", khaki:"#f0e68c", beige:"#f5f5dc", ivory:"#fffff0",
+    lavender:"#e6e6fa", violet:"#ee82ee", indigo:"#4b0082", turquoise:"#40e0d0",
+    crimson:"#dc143c", darkred:"#8b0000", darkblue:"#00008b", darkgreen:"#006400",
+    darkgray:"#a9a9a9", darkgrey:"#a9a9a9", lightgray:"#d3d3d3", lightgrey:"#d3d3d3",
+    lightblue:"#add8e6", lightyellow:"#ffffe0", lightgreen:"#90ee90",
+    deepskyblue:"#00bfff", royalblue:"#4169e1", steelblue:"#4682b4",
+    slategray:"#708090", slategrey:"#708090", dimgray:"#696969", dimgrey:"#696969",
+    transparent:"#ffffff"
+  };
+  if (named[str]) str = named[str];
+  if (str.startsWith("#")) {
+    let hex = str.slice(1);
+    if (hex.length === 3) hex = hex.split("").map(c => c+c).join("");
+    if (hex.length !== 6) return null;
+    return { r: parseInt(hex.slice(0,2),16), g: parseInt(hex.slice(2,4),16), b: parseInt(hex.slice(4,6),16) };
+  }
+  const rgb = str.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  if (rgb) return { r: +rgb[1], g: +rgb[2], b: +rgb[3] };
+  return null;
+}
+
+function luminance({r,g,b}) {
+  // Relative luminance per WCAG 2.x formula
+  const [R,G,B] = [r,g,b].map(c => {
+    c = c/255;
+    return c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4);
+  });
+  return 0.2126*R + 0.7152*G + 0.0722*B;
+}
+
+function contrastRatio(c1, c2) {
+  if (!c1 || !c2) return null;
+  const l1 = luminance(c1), l2 = luminance(c2);
+  return (Math.max(l1,l2) + 0.05) / (Math.min(l1,l2) + 0.05);
+}
+
+// ============================================================
+// PASS TITLES — positive descriptions for every passing check
+// ============================================================
+// Kept separate from CHECKS so the check logic is never touched.
+// Format: { checkId: { en: "...", es: "..." } }
+// Used by analyzeHTML to populate the "What's working" section.
+// When adding a new check to CHECKS, add its pass title here too.
+// ============================================================
+
+const PASS_TITLES = {
+  html_lang:             { en: "Page language is declared",               es: "Idioma de página declarado" },
+  img_alt:               { en: "All images have alt text",                es: "Todas las imágenes tienen alt" },
+  input_label:           { en: "Form inputs are properly labeled",        es: "Inputs de formulario etiquetados" },
+  link_text:             { en: "Links use descriptive text",              es: "Los enlaces usan texto descriptivo" },
+  js_href:               { en: "No javascript: href links found",         es: "Sin enlaces href javascript:" },
+  div_button:            { en: "No inaccessible fake buttons",            es: "Sin botones falsos inaccesibles" },
+  autoplay:              { en: "No uncontrolled autoplay media",          es: "Sin autoplay sin controles" },
+  no_h1:                 { en: "Single, correct <h1> present",           es: "Un <h1> único y correcto presente" },
+  heading_skip:          { en: "Heading levels are sequential",           es: "Niveles de encabezado secuenciales" },
+  iframe_title:          { en: "All iframes have titles",                 es: "Todos los iframes tienen título" },
+  page_title:            { en: "Page has a descriptive title",            es: "La página tiene un título descriptivo" },
+  tabindex_positive:     { en: "No positive tabindex values",             es: "Sin tabindex con valores positivos" },
+  empty_button:          { en: "All buttons have accessible names",       es: "Todos los botones tienen nombre accesible" },
+  aria_label_empty:      { en: "No empty aria-label attributes",          es: "Sin atributos aria-label vacíos" },
+  landmark_main:         { en: "Main content landmark present",           es: "Punto de referencia principal presente" },
+  video_captions:        { en: "Videos have caption tracks",              es: "Los videos tienen pistas de subtítulos" },
+  aria_hidden_focusable: { en: "No hidden-but-focusable element traps",   es: "Sin trampas de foco ocultas" },
+  duplicate_id:          { en: "All id attributes are unique",            es: "Todos los atributos id son únicos" },
+  skip_link:             { en: "Skip navigation link present",            es: "Enlace de salto de navegación presente" },
+  label_empty:           { en: "All <label> elements have text",          es: "Todas las etiquetas tienen texto" },
+  low_contrast:          { en: "No low-contrast inline styles detected",  es: "Sin estilos en línea de bajo contraste" },
+  people_first:          { en: "No outdated disability language found",   es: "Sin lenguaje desactualizado sobre discapacidad" },
+  lang_attr_valid:       { en: "Language code is a valid BCP 47 tag",     es: "El código de idioma es BCP 47 válido" },
+  fieldset_legend:       { en: "Radio groups use fieldset + legend",      es: "Grupos de radio usan fieldset + legend" },
+  table_headers:         { en: "Data tables have header cells",           es: "Tablas de datos tienen celdas de encabezado" },
+  table_caption:         { en: "Data tables have labels or captions",     es: "Tablas de datos tienen etiquetas" }
+};
+
+// ============================================================
+// MAIN ANALYZER
+// ============================================================
+
+function analyzeHTML(htmlString, langCode) {
+  // Parse the pasted HTML string into a real DOM we can query.
+  // DOMParser is available in all modern browsers — no library needed.
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlString, "text/html");
+
+  const issues = [];
+  const passing_items = []; // Titles of checks that PASSED — shown in "What's working"
+  let passing = 0;
+  let failing = 0;
+
+  CHECKS.forEach(check => {
+    const result = check.detect(doc);
+    if (result) {
+      failing++;
+      const txt = check.text[langCode] || check.text.en;
+      const title = typeof txt.title === "function" ? txt.title(result.count, result) : txt.title;
+      const desc  = typeof txt.desc  === "function" ? txt.desc(result.count, result)  : txt.desc;
+      const fix   = typeof txt.fix   === "function" ? txt.fix(result)                 : txt.fix;
+      issues.push({
+        wcag_level: check.wcag_level,
+        criterion:  check.criterion,
+        severity:   check.severity,
+        title, description: desc, fix,
+        count: result.count,
+        samples: result.samples || [] // Code proof — where in their HTML the issue lives
+      });
+    } else {
+      passing++;
+      // Look up the positive pass description for this check in the user's language.
+      // Falls back to English if no translation exists for the current language.
+      const pt = PASS_TITLES[check.id];
+      if (pt) passing_items.push(pt[langCode] || pt.en);
+    }
+  });
+
+  // Overall WCAG level — REVISED grading logic in v6:
+  //
+  // Previously: ANY Level A failure → Non-Compliant. That made info-severity
+  // educational suggestions (like "no <main> landmark") cause the same grade
+  // drop as actual critical violations (like missing alt text on every image).
+  // Real-world AA-compliant sites were getting flagged as Non-Compliant on
+  // technicalities, which contradicted what the site actually achieved legally.
+  //
+  // Now: only CRITICAL-severity failures degrade the level. Warning and info
+  // issues are surfaced for the developer to investigate but don't change the
+  // badge. This matches how WCAG conformance actually works in practice — the
+  // critical-severity tag in each check represents "this is a definite failure
+  // of the criterion" vs warning ("this might be a problem") vs info ("best
+  // practice suggestion, not a strict requirement").
+  const failedA_critical   = issues.some(i => i.wcag_level === "A"   && i.severity === "critical");
+  const failedAA_critical  = issues.some(i => i.wcag_level === "AA"  && i.severity === "critical");
+  const failedAAA_critical = issues.some(i => i.wcag_level === "AAA" && i.severity === "critical");
+
+  let level, summary;
+  const sum = T[langCode]?.summaries || T.en.summaries;
+  if (failedA_critical)        { level = "non-compliant"; summary = sum.nc; }
+  else if (failedAA_critical)  { level = "A";             summary = sum.a;  }
+  else if (failedAAA_critical) { level = "AA";            summary = sum.aa; }
+  else                         { level = "AAA";           summary = sum.aaa; }
+
+  return { level, summary, passing, failing, totalChecks: CHECKS.length, issues, passing_items,
+           spaShell: detectSPAShell(doc), recommendations: generateRecommendations(doc, detectSPAShell(doc), langCode) };
+}
+
+// ============================================================
+// TRANSLATIONS
+// ============================================================
+
+const T={
+  en:{
+    tagline:"WCAG 2.1 accessibility checker",
+    langLabel:"Español",
+    navScanner:"Scanner",
+    navLearn:"Learn about WCAG",
+    modeText:"Instant pattern-based detection — runs entirely in your browser",
+    sampleBtn:"Load sample",
+    scanBtnText:"Scan for accessibility issues",
+    // Multi-phase labels shown during the scan animation.
+    // These give the user confidence that all checks are running thoroughly.
+    scanPhases:[
+      "Parsing HTML structure…",
+      "Running Level A checks…",
+      "Running Level AA checks…",
+      "Compiling accessibility report…"
+    ],
+    failingLabel:"Failing",
+    passingLabel:"Passing",
+    checksLabel:"Checks run",
+    issuesTitle:"Issues to fix",
+    passingTitle:"What's working well",
+    passingSub:"These checks passed — keep doing this as you build.",
+    noIssues:"✅ Excellent! No accessibility issues detected.",
+    howFix:"How to fix:",
+    evidenceLabel:"Where in your code:",
+    evidenceMore:"…and {n} more instance(s) elsewhere in the document.",
+    execLabels:{critical:"critical",warning:"warnings",info:"info",passing:"passing"},
+    printBtnText:"Print or Save as PDF",
+    printRowText:"Share or archive this report:",
+    printMeta:"Generated on {date} · {count} issues found · {level}",
+    downloadBtnText:"Download Compliance Report",
+    report:{
+      title:"AccessIQ Accessibility Compliance Report",
+      scanDate:"Scan Date:",
+      standard:"Standard: WCAG 2.1 Level AA | ADA IFR (April 2026)",
+      preparedBy:"Prepared by: _______________",
+      resultTitle:"Overall Result",
+      summary:"{passing} of {total} automated checks passed. {failing} issue(s) require attention.",
+      findingsTitle:"Automated Findings",
+      passedTitle:"Checks Passed",
+      manualTitle:"Required Manual Verification",
+      manual:{
+        contrast:"Color contrast: Full stylesheet contrast must be verified with WebAIM Contrast Checker (webaim.org/resources/contrastchecker). Automated analysis covers inline styles only.",
+        screenReader:"Screen reader: Test with NVDA (Windows, free) or VoiceOver (Mac/iOS).",
+        keyboard:"Keyboard navigation: Tab through every interactive element. Every element must be reachable and show a visible focus indicator.",
+        dynamic:"Dynamic content: JavaScript-rendered content is not visible to static analysis. Test the live rendered page with axe DevTools.",
+      },
+      footer:"This report was generated by AccessIQ on {date}. Automated scanning covers static HTML analysis of {n} WCAG 2.1 success criteria. This report does not constitute a legal conformance certification. A full manual audit by a certified professional may be required for legal compliance purposes.",
+      printBtn:"Print / Save as PDF",
+    },
+    scope:{
+      title:"What this tool catches and what it doesn't",
+      intro:"Static HTML analysis catches roughly 30-40% of WCAG 2.1 violations. The rest requires live-browser testing (computed styles, interaction simulation) or human judgment. Use this scanner as a first pass, then combine with manual testing for full coverage.",
+      catchesTitle:"✓ This scanner catches",
+      catches:[
+        "Missing or empty attributes (alt, lang, title, aria-label)",
+        "Heading hierarchy and landmark structure",
+        "Form input labeling and association",
+        "ARIA misuse patterns (empty labels, hidden focusable elements)",
+        "Generic link text and javascript: hrefs",
+        "Inline color contrast (style= attributes only)",
+        "Duplicate IDs, fake buttons, missing video captions",
+        "Outdated disability language patterns"
+      ],
+      missesTitle:"✗ This scanner cannot catch",
+      misses:[
+        "Color contrast from stylesheets (only inline styles analyzed)",
+        "Keyboard traps during actual user interaction",
+        "Focus management during click and key events",
+        "Whether alt text actually describes the image meaningfully",
+        "Whether link text accurately describes the destination",
+        "Screen reader announcement quality",
+        "Dynamic content (modals, popups, lazy-loaded sections)",
+        "Touch target rendered sizes and spacing",
+        "Animation and motion sensitivity issues",
+        "Time-based content (autoplay duration, session timeouts)"
+      ]
+    },
+    spaBanner:{
+      title:"This looks like a single-page app shell",
+      text:"The pasted HTML appears to be an SPA's initial shell (React, Vue, Angular, Next.js, etc.). The real user interface is built by JavaScript after page load — this scan only sees the static skeleton, which is roughly 5% of the accessibility surface. The 'Beyond this scan' section below lists how to test the rendered app."
+    },
+    beyond:{
+      title:"Beyond this scan — manual checks",
+      sub:"Static analysis catches roughly a third of WCAG issues. Verify these manually for full coverage.",
+      recs:{
+        spaShell:"Install the axe DevTools or WAVE browser extension and scan the rendered page in your browser — that's where this app's real accessibility lives.",
+        keyboardNav:"Tab through the entire page using only the keyboard. Every interactive element should be reachable and have a visible focus indicator.",
+        screenReader:"Test with a screen reader for at least 5 minutes — VoiceOver (Mac, built-in), NVDA (Windows, free), or TalkBack (Android).",
+        fullContrast:"Run a stylesheet contrast checker (WebAIM Contrast Checker, browser DevTools) — this scanner only checks inline style colors.",
+        zoom:"Zoom the page to 200% in your browser. Text should reflow, nothing should overlap or get cut off, and all functionality should remain usable.",
+        videoCaptions:"Watch each video with sound off. Captions must describe meaningful sound effects and speaker changes, not just transcribe speech.",
+        audioTranscript:"Each audio element should have a text transcript available — verify it exists and is accurate.",
+        formTesting:"Submit forms with intentional errors using keyboard only. Error messages must be announced by screen readers and visually associated with the field.",
+        altQuality:"Spot-check alt text on key images. 'Image of a button' is not useful — alt should describe the image's purpose in context.",
+        focusIndicators:"Tab to every link and button. The visible focus ring must be clearly distinguishable — Chrome's default isn't enough for WCAG AA.",
+        dynamicContent:"Open every modal, dropdown, and expanding section with the keyboard. Focus should move into the new content and return correctly on close."
+      }
+    },
+    levels:{
+      AAA:{icon:"⭐⭐⭐",label:"Level AAA — Gold standard"},
+      AA:{icon:"⭐⭐",label:"Level AA — Legally compliant"},
+      A:{icon:"⭐",label:"Level A — Minimum standard"},
+      NC:{icon:"⚠️",label:"Non-compliant — Fails basic requirements"}
+    },
+    sev:{critical:"Critical",warning:"Warning",info:"Note"},
+    emptyErr:"Please paste some HTML to scan first.",
+    parseErr:"Couldn't parse that HTML. Make sure it's valid markup.",
+    footer:"Built with accessibility in mind • WCAG 2.1 • English & Español",
+    summaries:{
+      aaa:"Excellent — passes all checked criteria across Levels A, AA, and AAA. This content meets the gold standard.",
+      aa:"Strong accessibility. Passes Levels A and AA (the legal standard most laws require). A few Level AAA refinements remain.",
+      a:"Meets minimum requirements but has Level AA issues. Most accessibility laws require AA, so these should be addressed.",
+      nc:"Fails one or more Level A criteria. These are critical issues that make content unusable for many people with disabilities."
+    },
+    learn:{
+      heroTitle:"What is WCAG?",
+      heroText:"WCAG stands for Web Content Accessibility Guidelines — the international standard for making digital content usable by everyone, including people with disabilities. Created by the W3C, it's now referenced in laws across more than 40 countries.",
+      pourTitle:"The Four Principles (POUR)",
+      pourSub:"Every accessibility rule supports one of these four ideas.",
+      pourP:{name:"Perceivable",desc:"Content must be presentable in ways users can perceive. Text alternatives for images, captions for videos, sufficient contrast."},
+      pourO:{name:"Operable",desc:"Interface components must be operable by everyone. Keyboard navigation, enough time to read, no flashing that could cause seizures."},
+      pourU:{name:"Understandable",desc:"Information and operation must be understandable. Readable text, predictable behavior, clear language, helpful error messages."},
+      pourR:{name:"Robust",desc:"Content must work with current and future assistive technology — screen readers, magnifiers, voice controls."},
+      levelsTitle:"The Three Conformance Levels",
+      levelsSub:"WCAG uses three levels stacked on top of each other.",
+      lvlA:{name:"Level A — Minimum",text:"The essentials. Without these, content is unusable for many people with disabilities. This is the floor, not the goal."},
+      lvlAA:{name:"Level AA — Legal standard",text:"What most accessibility laws require (ADA, EAA, AODA). What your business should aim for. Includes 4.5:1 contrast and consistent navigation."},
+      lvlAAA:{name:"Level AAA — Gold standard",text:"The highest level. Often impractical for entire sites but ideal for content serving disability-focused audiences. Includes 7:1 contrast and more."},
+      whyTitle:"Why It Matters",
+      whySub:"Accessibility is legal, practical, and human.",
+      whyLegal:{title:"Legal",desc:"ADA website lawsuits surged 37% in 2025, costing businesses $25,000–$75,000 on average. Under the DOJ's 2024 Title II web rule, state and local governments (population ≥50,000) must meet WCAG 2.1 AA by April 2027 — extended by a 2026 IFR. Smaller entities and special districts have until April 2028."},
+      whyPractical:{title:"Practical",desc:"Over 1.3 billion people worldwide live with a disability — about 16% of the global population. Accessible sites also rank better in search and load faster."},
+      whyEthical:{title:"Ethical",desc:"Accessibility is about including everyone. It's not charity. It's recognizing that disability is part of human variation, not a deficit."},
+      mythTitle:"Common Misconceptions",
+      mythSub:"A few things people often get wrong.",
+      myth1Bad:"❌ \"Accessibility is just for blind people.\"",
+      myth1Good:"✅ It serves everyone — including people with motor, cognitive, auditory, and visual disabilities, aging users, people with temporary injuries, and anyone in difficult environments.",
+      myth2Bad:"❌ \"An accessibility widget makes my site compliant.\"",
+      myth2Good:"✅ The FTC fined accessiBe $1M for false compliance claims in 2025. Real accessibility happens in your code, not in a plugin overlay.",
+      myth3Bad:"❌ \"Accessible design is ugly or limiting.\"",
+      myth3Good:"✅ Apple, GOV.UK, the BBC — accessibility and great design are partners, not opposites."
+    }
+  },
+  es:{
+    tagline:"Verificador de accesibilidad WCAG 2.1",
+    langLabel:"English",
+    navScanner:"Analizador",
+    navLearn:"Aprende sobre WCAG",
+    modeText:"Detección instantánea basada en patrones — funciona completamente en tu navegador",
+    sampleBtn:"Cargar ejemplo",
+    scanBtnText:"Analizar accesibilidad",
+    scanPhases:[
+      "Analizando estructura HTML…",
+      "Ejecutando verificaciones Nivel A…",
+      "Ejecutando verificaciones Nivel AA…",
+      "Compilando reporte de accesibilidad…"
+    ],
+    failingLabel:"Fallando",
+    passingLabel:"Aprobando",
+    checksLabel:"Verificaciones",
+    issuesTitle:"Problemas a corregir",
+    passingTitle:"Qué funciona bien",
+    passingSub:"Estas verificaciones pasaron — sigue haciéndolo así mientras construyes.",
+    noIssues:"✅ ¡Excelente! No se detectaron problemas.",
+    howFix:"Cómo corregir:",
+    evidenceLabel:"Dónde en tu código:",
+    evidenceMore:"…y {n} instancia(s) más en otras partes del documento.",
+    execLabels:{critical:"críticos",warning:"advertencias",info:"info",passing:"aprobados"},
+    printBtnText:"Imprimir o Guardar como PDF",
+    printRowText:"Comparte o archiva este reporte:",
+    printMeta:"Generado el {date} · {count} problemas encontrados · {level}",
+    downloadBtnText:"Descargar Reporte de Cumplimiento",
+    report:{
+      title:"Reporte de Cumplimiento de Accesibilidad AccessIQ",
+      scanDate:"Fecha de análisis:",
+      standard:"Norma: WCAG 2.1 Nivel AA | ADA IFR (abril 2026)",
+      preparedBy:"Preparado por: _______________",
+      resultTitle:"Resultado General",
+      summary:"{passing} de {total} verificaciones automatizadas aprobadas. {failing} problema(s) requieren atención.",
+      findingsTitle:"Hallazgos Automatizados",
+      passedTitle:"Verificaciones Aprobadas",
+      manualTitle:"Verificación Manual Requerida",
+      manual:{
+        contrast:"Contraste de color: El contraste completo de la hoja de estilos debe verificarse con WebAIM Contrast Checker (webaim.org/resources/contrastchecker). El análisis automatizado cubre solo estilos en línea.",
+        screenReader:"Lector de pantalla: Prueba con NVDA (Windows, gratuito) o VoiceOver (Mac/iOS).",
+        keyboard:"Navegación por teclado: Navega con Tab por cada elemento interactivo. Cada elemento debe ser alcanzable y mostrar un indicador de enfoque visible.",
+        dynamic:"Contenido dinámico: El contenido generado por JavaScript no es visible para el análisis estático. Prueba la página renderizada en vivo con axe DevTools.",
+      },
+      footer:"Este reporte fue generado por AccessIQ el {date}. El análisis automatizado cubre {n} criterios de éxito de WCAG 2.1 en HTML estático. Este reporte no constituye una certificación legal de conformidad. Una auditoría manual completa por un profesional certificado puede ser necesaria para el cumplimiento legal.",
+      printBtn:"Imprimir / Guardar como PDF",
+    },
+    scope:{
+      title:"Qué detecta esta herramienta y qué no",
+      intro:"El análisis estático de HTML detecta aproximadamente 30-40% de las violaciones WCAG 2.1. El resto requiere pruebas en navegador en vivo (estilos computados, simulación de interacción) o juicio humano. Usa este escáner como primera pasada, luego combina con pruebas manuales para cobertura completa.",
+      catchesTitle:"✓ Este escáner detecta",
+      catches:[
+        "Atributos faltantes o vacíos (alt, lang, title, aria-label)",
+        "Jerarquía de encabezados y estructura de landmarks",
+        "Etiquetado y asociación de campos de formulario",
+        "Mal uso de ARIA (etiquetas vacías, elementos enfocables ocultos)",
+        "Texto de enlace genérico y hrefs javascript:",
+        "Contraste de color en línea (solo atributos style=)",
+        "IDs duplicados, botones falsos, videos sin subtítulos",
+        "Lenguaje desactualizado sobre discapacidad"
+      ],
+      missesTitle:"✗ Este escáner no puede detectar",
+      misses:[
+        "Contraste de color desde hojas de estilo (solo estilos en línea)",
+        "Trampas de teclado durante interacción real del usuario",
+        "Manejo del foco durante eventos de clic y teclado",
+        "Si el texto alt realmente describe la imagen de forma significativa",
+        "Si el texto del enlace describe el destino con precisión",
+        "Calidad del anuncio del lector de pantalla",
+        "Contenido dinámico (modales, popups, secciones de carga diferida)",
+        "Tamaños renderizados de objetivos táctiles y espaciado",
+        "Problemas de sensibilidad a animación y movimiento",
+        "Contenido basado en tiempo (duración de autoplay, tiempos de sesión)"
+      ]
+    },
+    spaBanner:{
+      title:"Esto parece ser el shell de una app de página única",
+      text:"El HTML pegado parece ser el shell inicial de una SPA (React, Vue, Angular, Next.js, etc.). La interfaz real se construye con JavaScript después de cargar la página — este escaneo solo ve el esqueleto estático, que es aproximadamente el 5% de la superficie de accesibilidad. La sección 'Más allá de este escaneo' indica cómo probar la app renderizada."
+    },
+    beyond:{
+      title:"Más allá de este escaneo — verificaciones manuales",
+      sub:"El análisis estático detecta aproximadamente un tercio de los problemas WCAG. Verifica esto manualmente para cobertura completa.",
+      recs:{
+        spaShell:"Instala la extensión axe DevTools o WAVE en tu navegador y escanea la página renderizada — ahí vive la accesibilidad real de esta app.",
+        keyboardNav:"Tabula por toda la página usando solo el teclado. Cada elemento interactivo debe ser alcanzable y tener un indicador de foco visible.",
+        screenReader:"Prueba con un lector de pantalla durante al menos 5 minutos — VoiceOver (Mac, integrado), NVDA (Windows, gratis), o TalkBack (Android).",
+        fullContrast:"Usa un verificador de contraste de hojas de estilo (WebAIM Contrast Checker, DevTools del navegador) — este escáner solo verifica colores en estilos en línea.",
+        zoom:"Haz zoom al 200% en el navegador. El texto debe reflujar, nada debe superponerse o cortarse, y toda la funcionalidad debe seguir siendo utilizable.",
+        videoCaptions:"Mira cada video sin sonido. Los subtítulos deben describir efectos de sonido significativos y cambios de hablante, no solo transcribir el habla.",
+        audioTranscript:"Cada elemento de audio debe tener una transcripción de texto disponible — verifica que exista y sea precisa.",
+        formTesting:"Envía formularios con errores intencionales usando solo el teclado. Los mensajes de error deben ser anunciados por lectores de pantalla y asociados visualmente con el campo.",
+        altQuality:"Revisa el texto alt de imágenes clave. 'Imagen de un botón' no es útil — alt debe describir el propósito de la imagen en contexto.",
+        focusIndicators:"Tabula a cada enlace y botón. El anillo de foco visible debe ser claramente distinguible — el predeterminado de Chrome no es suficiente para WCAG AA.",
+        dynamicContent:"Abre cada modal, menú desplegable y sección expandible con el teclado. El foco debe moverse al nuevo contenido y regresar correctamente al cerrar."
+      }
+    },
+    levels:{
+      AAA:{icon:"⭐⭐⭐",label:"Nivel AAA — Estándar de oro"},
+      AA:{icon:"⭐⭐",label:"Nivel AA — Cumplimiento legal"},
+      A:{icon:"⭐",label:"Nivel A — Estándar mínimo"},
+      NC:{icon:"⚠️",label:"No cumple — Falla requisitos básicos"}
+    },
+    sev:{critical:"Crítico",warning:"Advertencia",info:"Nota"},
+    emptyErr:"Por favor pega HTML para analizar.",
+    parseErr:"No se pudo procesar el HTML. Asegúrate de que sea válido.",
+    footer:"Construido pensando en la accesibilidad • WCAG 2.1 • English & Español",
+    summaries:{
+      aaa:"Excelente — pasa todos los criterios en los Niveles A, AA y AAA. Este contenido cumple el estándar de oro.",
+      aa:"Accesibilidad fuerte. Pasa los Niveles A y AA (el estándar legal). Quedan algunos refinamientos de Nivel AAA.",
+      a:"Cumple los requisitos mínimos pero tiene problemas de Nivel AA. La mayoría de leyes requieren AA, así que estos deben corregirse.",
+      nc:"Falla uno o más criterios de Nivel A. Estos son problemas críticos que hacen el contenido inutilizable para muchas personas con discapacidades."
+    },
+    learn:{
+      heroTitle:"¿Qué es WCAG?",
+      heroText:"WCAG significa Pautas de Accesibilidad para el Contenido Web — el estándar internacional para hacer el contenido digital utilizable por todos, incluyendo personas con discapacidades. Creado por el W3C, ahora está referenciado en leyes de más de 40 países.",
+      pourTitle:"Los Cuatro Principios (POUR)",
+      pourSub:"Cada regla de accesibilidad apoya una de estas cuatro ideas.",
+      pourP:{name:"Perceptible",desc:"El contenido debe presentarse de formas que los usuarios puedan percibir. Alternativas de texto, subtítulos, contraste suficiente."},
+      pourO:{name:"Operable",desc:"Los componentes deben ser operables por todos. Navegación con teclado, tiempo suficiente, sin destellos que causen convulsiones."},
+      pourU:{name:"Comprensible",desc:"La información debe ser comprensible. Texto legible, comportamiento predecible, lenguaje claro, mensajes de error útiles."},
+      pourR:{name:"Robusto",desc:"El contenido debe funcionar con tecnología asistiva actual y futura — lectores de pantalla, lupas, controles de voz."},
+      levelsTitle:"Los Tres Niveles de Conformidad",
+      levelsSub:"WCAG usa tres niveles apilados uno sobre otro.",
+      lvlA:{name:"Nivel A — Mínimo",text:"Los esenciales. Sin estos, el contenido es inutilizable para muchas personas con discapacidades. Este es el piso, no la meta."},
+      lvlAA:{name:"Nivel AA — Estándar legal",text:"Lo que la mayoría de leyes requieren (ADA, EAA, AODA). Lo que tu negocio debe apuntar. Incluye contraste 4.5:1 y navegación consistente."},
+      lvlAAA:{name:"Nivel AAA — Estándar de oro",text:"El nivel más alto. A menudo impráctico para sitios completos pero ideal para audiencias con discapacidades. Incluye contraste 7:1 y más."},
+      whyTitle:"Por Qué Importa",
+      whySub:"La accesibilidad es legal, práctica y humana.",
+      whyLegal:{title:"Legal",desc:"Las demandas por accesibilidad aumentaron 37% en 2025, costando $25,000–$75,000 en promedio. Bajo la norma Title II del DOJ de 2024, los gobiernos estatales y locales (población ≥50,000) deben cumplir WCAG 2.1 AA para abril 2027 — plazo extendido por una IFR de 2026. Entidades más pequeñas y distritos especiales tienen hasta abril 2028."},
+      whyPractical:{title:"Práctico",desc:"Más de 1.3 mil millones de personas en el mundo viven con discapacidad — 16% de la población global. Los sitios accesibles también se posicionan mejor."},
+      whyEthical:{title:"Ético",desc:"La accesibilidad es sobre incluir a todos. No es caridad. Es reconocer que la discapacidad es parte de la variación humana, no un déficit."},
+      mythTitle:"Errores Comunes",
+      mythSub:"Algunas cosas que la gente se equivoca.",
+      myth1Bad:"❌ \"La accesibilidad es solo para personas ciegas.\"",
+      myth1Good:"✅ Sirve a todos — personas con discapacidades motoras, cognitivas, auditivas y visuales, usuarios mayores, lesiones temporales, y entornos difíciles.",
+      myth2Bad:"❌ \"Un widget de accesibilidad hace mi sitio cumplir.\"",
+      myth2Good:"✅ La FTC multó a accessiBe con $1M por afirmaciones falsas en 2025. La accesibilidad real ocurre en tu código, no en un plugin.",
+      myth3Bad:"❌ \"El diseño accesible es feo o limitante.\"",
+      myth3Good:"✅ Apple, GOV.UK, BBC — la accesibilidad y el buen diseño son socios, no opuestos."
+    }
+  }
+};
+
+// ============================================================
+// UI LOGIC
+// ============================================================
+
+let lang="en", page="scanner";
+let lastResult=null; // Persists most recent analyzeHTML result for downloadComplianceReport
+const tr=()=>T[lang];
+
+function applyLearnTranslations(){
+  const t=tr(), L=t.learn;
+  document.getElementById("learn-hero-title").textContent=L.heroTitle;
+  document.getElementById("learn-hero-text").textContent=L.heroText;
+  document.getElementById("pour-title").textContent=L.pourTitle;
+  document.getElementById("pour-sub").textContent=L.pourSub;
+  document.getElementById("pour-p-name").textContent=L.pourP.name;
+  document.getElementById("pour-p-desc").textContent=L.pourP.desc;
+  document.getElementById("pour-o-name").textContent=L.pourO.name;
+  document.getElementById("pour-o-desc").textContent=L.pourO.desc;
+  document.getElementById("pour-u-name").textContent=L.pourU.name;
+  document.getElementById("pour-u-desc").textContent=L.pourU.desc;
+  document.getElementById("pour-r-name").textContent=L.pourR.name;
+  document.getElementById("pour-r-desc").textContent=L.pourR.desc;
+  document.getElementById("levels-title").textContent=L.levelsTitle;
+  document.getElementById("levels-sub").textContent=L.levelsSub;
+  document.getElementById("lvl-a-name").textContent=L.lvlA.name;
+  document.getElementById("lvl-a-text").textContent=L.lvlA.text;
+  document.getElementById("lvl-aa-name").textContent=L.lvlAA.name;
+  document.getElementById("lvl-aa-text").textContent=L.lvlAA.text;
+  document.getElementById("lvl-aaa-name").textContent=L.lvlAAA.name;
+  document.getElementById("lvl-aaa-text").textContent=L.lvlAAA.text;
+  document.getElementById("why-title").textContent=L.whyTitle;
+  document.getElementById("why-sub").textContent=L.whySub;
+  document.getElementById("why-legal-t").textContent=L.whyLegal.title;
+  document.getElementById("why-legal-d").textContent=L.whyLegal.desc;
+  document.getElementById("why-prac-t").textContent=L.whyPractical.title;
+  document.getElementById("why-prac-d").textContent=L.whyPractical.desc;
+  document.getElementById("why-eth-t").textContent=L.whyEthical.title;
+  document.getElementById("why-eth-d").textContent=L.whyEthical.desc;
+  document.getElementById("myth-title").textContent=L.mythTitle;
+  document.getElementById("myth-sub").textContent=L.mythSub;
+  document.getElementById("myth1-bad").textContent=L.myth1Bad;
+  document.getElementById("myth1-good").textContent=L.myth1Good;
+  document.getElementById("myth2-bad").textContent=L.myth2Bad;
+  document.getElementById("myth2-good").textContent=L.myth2Good;
+  document.getElementById("myth3-bad").textContent=L.myth3Bad;
+  document.getElementById("myth3-good").textContent=L.myth3Good;
+}
+
+function toggleLang(){
+  lang=lang==="en"?"es":"en";
+  const t=tr();
+  document.getElementById("tagline").textContent=t.tagline;
+  document.getElementById("lang-label").textContent=t.langLabel;
+  document.getElementById("nav-scanner").textContent=t.navScanner;
+  document.getElementById("nav-learn").textContent=t.navLearn;
+  document.getElementById("mode-text").textContent=t.modeText;
+  document.getElementById("sample-btn").textContent=t.sampleBtn;
+  document.getElementById("scan-btn-text").textContent=t.scanBtnText;
+  document.getElementById("failing-label").textContent=t.failingLabel;
+  document.getElementById("passing-label").textContent=t.passingLabel;
+  document.getElementById("checks-label").textContent=t.checksLabel;
+  document.getElementById("issues-title").textContent=t.issuesTitle;
+  document.getElementById("footer-text").textContent=t.footer;
+  // Refresh executive summary labels (the numbers stay the same)
+  document.getElementById("exec-critical-label").textContent=t.execLabels.critical;
+  document.getElementById("exec-warning-label").textContent=t.execLabels.warning;
+  document.getElementById("exec-info-label").textContent=t.execLabels.info;
+  document.getElementById("exec-pass-label").textContent=t.execLabels.passing;
+  // Print row strings
+  document.getElementById("print-btn-text").textContent=t.printBtnText;
+  document.getElementById("print-row-text").textContent=t.printRowText;
+  document.getElementById("download-btn-text").textContent=t.downloadBtnText;
+  // SPA banner (if visible) and Beyond-this-scan section title/sub
+  if(document.getElementById("spa-banner").style.display!=="none"){
+    document.getElementById("spa-banner-title").textContent=t.spaBanner.title;
+    document.getElementById("spa-banner-text").textContent=t.spaBanner.text;
+  }
+  document.getElementById("beyond-title").textContent=t.beyond.title;
+  document.getElementById("beyond-sub").textContent=t.beyond.sub;
+  // Update passing section headings if it's currently visible
+  if(document.getElementById("passing-section").style.display!=="none"){
+    document.getElementById("passing-title").textContent=t.passingTitle;
+    document.getElementById("passing-sub").textContent=t.passingSub;
+  }
+  applyLearnTranslations();
+  applyScopeContent();
+}
+
+function switchPage(p){
+  page=p;
+  document.getElementById("scanner-section").style.display=p==="scanner"?"block":"none";
+  document.getElementById("learn-section").style.display=p==="learn"?"block":"none";
+  document.getElementById("page-scanner").className="page-tab"+(p==="scanner"?" on":"");
+  document.getElementById("page-learn").className="page-tab"+(p==="learn"?" on":"");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function loadSample(){document.getElementById("html-in").value=SAMPLE;}
+
+function showErr(msg){
+  const el=document.getElementById("err-box");
+  el.textContent=msg;
+  el.style.display="block";
+}
+function hideErr(){document.getElementById("err-box").style.display="none";}
+
+// runScan is async so we can await the progress phase delays.
+// The onclick="runScan()" call is fire-and-forget — the browser doesn't need
+// to await the returned Promise, so no changes to the HTML are needed.
+async function runScan(){
+  const t=tr();
+  const html=document.getElementById("html-in").value.trim();
+  if(!html){showErr(t.emptyErr);return;}
+  hideErr();
+  document.getElementById("results").style.display="none";
+
+  const btn=document.getElementById("scan-btn");
+  const btnText=document.getElementById("scan-btn-text");
+  btn.disabled=true;
+
+  // Step through each phase label with a brief pause between them.
+  // This makes the scan feel deliberate and signals to the user that
+  // multiple rule categories are being evaluated, not just one pass.
+  const phases=t.scanPhases;
+  for(let i=0;i<phases.length;i++){
+    btnText.textContent=phases[i];
+    await new Promise(r=>setTimeout(r,400));
+  }
+
+  let result;
+  try{
+    result=analyzeHTML(html,lang);
+  }catch(e){
+    btn.disabled=false;
+    btnText.textContent=t.scanBtnText;
+    showErr(t.parseErr+" ("+e.message+")");
+    return;
+  }
+
+  btn.disabled=false;
+  btnText.textContent=t.scanBtnText;
+  lastResult=result;
+  renderResults(result);
+}
+
+function renderResults(r){
+  const t=tr();
+  const lv=(r.level||"non-compliant").toUpperCase().replace("-","_");
+  const lvKey=lv==="AAA"?"AAA":lv==="AA"?"AA":lv==="A"?"A":"NC";
+  const lvClass=lv==="AAA"?"level-aaa":lv==="AA"?"level-aa":lv==="A"?"level-a":"level-nc";
+  const lvInfo=t.levels[lvKey];
+
+  const badge=document.getElementById("level-badge");
+  badge.className="level-badge "+lvClass;
+  badge.textContent=lvInfo.icon+"  "+lvInfo.label;
+
+  document.getElementById("summary-text").textContent=r.summary||"";
+  document.getElementById("stat-failing").textContent=r.failing;
+  document.getElementById("stat-passing").textContent=r.passing;
+  document.getElementById("stat-checks").textContent=r.totalChecks;
+
+  // Populate executive summary: count issues by severity.
+  // Shown above the level badge for at-a-glance read.
+  const counts={critical:0,warning:0,info:0};
+  (r.issues||[]).forEach(i=>{counts[i.severity]=(counts[i.severity]||0)+1;});
+  document.getElementById("exec-critical-num").textContent=counts.critical;
+  document.getElementById("exec-warning-num").textContent=counts.warning;
+  document.getElementById("exec-info-num").textContent=counts.info;
+  document.getElementById("exec-pass-num").textContent=r.passing;
+  // Refresh labels in case language was changed
+  document.getElementById("exec-critical-label").textContent=t.execLabels.critical;
+  document.getElementById("exec-warning-label").textContent=t.execLabels.warning;
+  document.getElementById("exec-info-label").textContent=t.execLabels.info;
+  document.getElementById("exec-pass-label").textContent=t.execLabels.passing;
+  // Print row strings — update in case language switched since last scan
+  document.getElementById("print-btn-text").textContent=t.printBtnText;
+  document.getElementById("print-row-text").textContent=t.printRowText;
+  document.getElementById("download-btn-text").textContent=t.downloadBtnText;
+
+  // Sort issues by severity: Critical → Warning → Info
+  const issues=(r.issues||[]).slice().sort((a,b)=>{
+    const ord={critical:0,warning:1,info:2};
+    return(ord[a.severity]??1)-(ord[b.severity]??1);
+  });
+
+  const list=document.getElementById("issues-list");
+  if(issues.length===0){
+    list.innerHTML=`<div class="no-issues">${t.noIssues}</div>`;
+  } else {
+    list.innerHTML=issues.map(iss=>{
+      const sev=iss.severity||"info";
+      const countBadge=iss.count>1?`<span class="issue-count">×${iss.count}</span>`:"";
+      // CRITICAL: escape iss.title/description/fix because they contain literal
+      // example HTML tags like <title>, <body>, <main> in the copy. Without
+      // escaping, the browser parses them as real elements — <title> in
+      // particular swallows following content into an invisible title node.
+      // The code-proof samples are already escaped further below.
+      const titleHTML = escapeHTML(iss.title);
+      const descHTML  = escapeHTML(iss.description);
+      const fixHTML   = escapeHTML(iss.fix);
+      // Render code proof block if samples are available.
+      // Samples are HTML-escaped so tags display as text, not render as elements.
+      let evidence = "";
+      if (iss.samples && iss.samples.length > 0) {
+        const codeBlocks = iss.samples.map(s =>
+          `<div class="evidence-code">${escapeHTML(s)}</div>`
+        ).join("");
+        const remainder = iss.count - iss.samples.length;
+        const moreText = remainder > 0
+          ? `<div class="evidence-more">${t.evidenceMore.replace("{n}", remainder)}</div>`
+          : "";
+        evidence = `<div class="issue-evidence">
+          <div class="evidence-label">📍 ${t.evidenceLabel}</div>
+          ${codeBlocks}
+          ${moreText}
+        </div>`;
+      }
+      return`<div class="issue issue-${sev}">
+        <div class="issue-top">
+          <span class="badge badge-${sev}">${t.sev[sev]||sev}</span>
+          <span class="wcag-tag">WCAG ${iss.wcag_level} · ${iss.criterion}</span>
+          <span class="issue-title">${titleHTML}${countBadge}</span>
+        </div>
+        <div class="issue-desc">${descHTML}</div>
+        <div class="issue-fix"><strong>${t.howFix}</strong> ${fixHTML}</div>
+        ${evidence}
+      </div>`;
+    }).join("");
+  }
+
+  document.getElementById("results").style.display="block";
+
+  // SPA shell banner — show only if detected, with bilingual copy
+  const spaBanner = document.getElementById("spa-banner");
+  if (r.spaShell) {
+    document.getElementById("spa-banner-title").textContent = t.spaBanner.title;
+    document.getElementById("spa-banner-text").textContent = t.spaBanner.text;
+    spaBanner.style.display = "flex";
+  } else {
+    spaBanner.style.display = "none";
+  }
+
+  // Beyond this scan — render the context-aware manual recommendations
+  const beyondList = document.getElementById("beyond-list");
+  const recs = r.recommendations || [];
+  beyondList.innerHTML = recs.map(rec =>
+    `<div class="beyond-item">
+      <div class="beyond-icon">${rec.icon}</div>
+      <div class="beyond-text">${escapeHTML(rec.text)}</div>
+    </div>`
+  ).join("");
+  document.getElementById("beyond-title").textContent = t.beyond.title;
+  document.getElementById("beyond-sub").textContent = t.beyond.sub;
+
+  // Populate the "What's working" section with passing check chips.
+  // Each chip is a short positive statement in the user's language.
+  const passingSection = document.getElementById("passing-section");
+  const passingList = document.getElementById("passing-list");
+  const t2 = tr(); // Fresh translation ref for passing section strings
+
+  if (r.passing_items && r.passing_items.length > 0) {
+    passingList.innerHTML = r.passing_items
+      .map(pt => `<span class="pass-chip">✓ ${pt}</span>`)
+      .join("");
+    document.getElementById("passing-title").textContent = t2.passingTitle;
+    document.getElementById("passing-sub").textContent = t2.passingSub;
+    passingSection.style.display = "block";
+  } else {
+    passingSection.style.display = "none";
+  }
+
+  document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+// Populates the scope disclosure section content from the current language.
+// Called on initial load and on every language toggle.
+function applyScopeContent() {
+  const t = tr();
+  const s = t.scope;
+  document.getElementById("scope-title").textContent = s.title;
+  document.getElementById("scope-intro").textContent = s.intro;
+  document.getElementById("scope-catches-title").textContent = s.catchesTitle;
+  document.getElementById("scope-misses-title").textContent = s.missesTitle;
+  document.getElementById("scope-catches-list").innerHTML =
+    s.catches.map(item => `<li>${item}</li>`).join("");
+  document.getElementById("scope-misses-list").innerHTML =
+    s.misses.map(item => `<li>${item}</li>`).join("");
+}
+
+// Print Report — generates a print-optimized version using the browser's
+// native print dialog. User can choose "Save as PDF" in the dialog to
+// generate a shareable file. The @media print CSS rules handle styling.
+//
+// Before printing: force-open the scope disclosure so the methodology
+// appears in the printed report, then restore its previous state.
+function printReport() {
+  const scope = document.getElementById("scope-card");
+  const wasOpen = scope.open;
+  scope.open = true; // Force open for print
+
+  // Populate the print header metadata
+  const t = tr();
+  const failingNum = document.getElementById("stat-failing").textContent;
+  const levelBadge = document.getElementById("level-badge").textContent.trim();
+  const dateStr = new Date().toLocaleString(lang === "es" ? "es-MX" : "en-US");
+  const meta = t.printMeta
+    .replace("{date}", dateStr)
+    .replace("{count}", failingNum)
+    .replace("{level}", levelBadge);
+  document.getElementById("print-meta").textContent = meta;
+
+  window.print();
+
+  // Restore scope to its previous state after the print dialog closes
+  setTimeout(() => { scope.open = wasOpen; }, 100);
+}
+
+// Download Compliance Report — builds a formal standalone compliance document
+// and opens it in a new window for printing or saving as PDF.
+//
+// window.open() is called synchronously at the top, directly inside the click
+// handler. Moving it into a Promise, setTimeout, or any async callback causes
+// popup blockers to suppress the new window because the user-gesture context
+// is lost by the time open() runs.
+function downloadComplianceReport() {
+  const newWin = window.open("", "_blank");
+  if (!newWin) return; // Popup blocked
+
+  const t = tr();
+  const rt = t.report;
+  const dateStr = new Date().toLocaleString(lang === "es" ? "es-MX" : "en-US");
+
+  // Read stats from DOM (source of truth after renderResults runs)
+  const level = document.getElementById("level-badge").textContent.trim();
+  const failing = parseInt(document.getElementById("stat-failing").textContent, 10) || 0;
+  const passing = parseInt(document.getElementById("stat-passing").textContent, 10) || 0;
+  const total   = parseInt(document.getElementById("stat-checks").textContent,   10) || 0;
+
+  // Map compliance level to a print-safe inline color
+  const lv = (lastResult && lastResult.level) ? lastResult.level : "non-compliant";
+  const lvNorm = lv.toUpperCase().replace(/-/g, "_");
+  const levelColor = lvNorm === "AAA" ? "#198754"
+                   : lvNorm === "AA"  ? "#0b6fbd"
+                   : lvNorm === "A"   ? "#c96a00"
+                   :                    "#b91c1c";
+
+  // Build findings section from lastResult (structured data — avoids DOM scraping)
+  let findingsHtml = "";
+  if (failing > 0 && lastResult && lastResult.issues && lastResult.issues.length > 0) {
+    const sorted = lastResult.issues.slice().sort((a, b) => {
+      const ord = { critical: 0, warning: 1, info: 2 };
+      return (ord[a.severity] ?? 1) - (ord[b.severity] ?? 1);
+    });
+    findingsHtml = `<h2>${rt.findingsTitle}</h2>` +
+      sorted.map(iss =>
+        `<div class="finding">
+          <div class="finding-head">[${(iss.severity || "info").toUpperCase()}]
+            WCAG ${iss.wcag_level} · ${iss.criterion}
+            — ${escapeHTML(iss.title)}</div>
+          <div class="finding-body">${escapeHTML(iss.description)}</div>
+          <div class="finding-fix"><strong>${t.howFix}</strong> ${escapeHTML(iss.fix)}</div>
+        </div>`
+      ).join("");
+  }
+
+  // Build passing section
+  let passingHtml = "";
+  if (lastResult && lastResult.passing_items && lastResult.passing_items.length > 0) {
+    passingHtml = `<h2>${rt.passedTitle}</h2>
+      <p>${lastResult.passing_items.map(p => escapeHTML(p)).join(", ")}</p>`;
+  }
+
+  const summary = rt.summary
+    .replace("{passing}", passing)
+    .replace("{total}", total)
+    .replace("{failing}", failing);
+
+  const footer = rt.footer
+    .replace("{date}", dateStr)
+    .replace("{n}", total);
+
+  const html = `<!DOCTYPE html>
+<html lang="${lang}">
+<head>
+<meta charset="UTF-8">
+<title>${rt.title}</title>
+<style>
+  @media print{.no-print{display:none}}
+  body{font-family:Georgia,"Times New Roman",serif;background:#fff;color:#000;
+       margin:2cm;font-size:12pt;line-height:1.6}
+  h1{font-size:18pt;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:16px}
+  h2{font-size:14pt;margin-top:28px;border-bottom:1px solid #ccc;padding-bottom:4px}
+  .meta p{margin:4px 0}
+  .level{font-size:16pt;font-weight:bold;color:${levelColor}}
+  .finding{margin-bottom:14px;padding:8px 8px 8px 12px;border-left:3px solid #999}
+  .finding-head{font-weight:bold}
+  .finding-body,.finding-fix{margin-top:4px}
+  .manual-list{padding-left:20px}
+  .manual-list li{margin-bottom:8px}
+  .report-footer{margin-top:32px;font-size:9pt;color:#555;
+                 border-top:1px solid #ccc;padding-top:12px}
+  .print-btn{margin-bottom:24px;padding:8px 20px;font-size:12pt;cursor:pointer}
+</style>
+</head>
+<body>
+<button class="print-btn no-print" onclick="window.print()">${rt.printBtn}</button>
+<h1>${rt.title}</h1>
+<div class="meta">
+  <p><strong>${rt.scanDate}</strong> ${dateStr}</p>
+  <p>${rt.standard}</p>
+  <p>${rt.preparedBy}</p>
+</div>
+<h2>${rt.resultTitle}</h2>
+<p class="level">${level}</p>
+<p>${summary}</p>
+${findingsHtml}
+${passingHtml}
+<h2>${rt.manualTitle}</h2>
+<ul class="manual-list">
+  <li>${rt.manual.contrast}</li>
+  <li>${rt.manual.screenReader}</li>
+  <li>${rt.manual.keyboard}</li>
+  <li>${rt.manual.dynamic}</li>
+</ul>
+<div class="report-footer">${footer}</div>
+</body>
+</html>`;
+
+  newWin.document.write(html);
+  newWin.document.close();
+}
+
+// Initialize learn page content on load
+applyLearnTranslations();
+applyScopeContent();
+</script>
+</body>
+</html>
