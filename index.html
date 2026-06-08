@@ -2464,7 +2464,6 @@ ${passingHtml}
 // SCAN HISTORY — localStorage, max 5 records
 // ============================================================
 
-// Save the current scan result to localStorage history.
 // Renders a permanent disclaimer card about color contrast coverage limits.
 // Always appended to #results after every scan — not an issue card, does not
 // affect passing/failing counts. Removes any prior instance first to prevent
@@ -2572,9 +2571,10 @@ function loadHistory() {
   section.style.display = "block";
 }
 
-// Render a saved scan from history. Reconstructs a partial result object
-// from the slim history record (issue titles and stats only — descriptions
-// and fix text are not stored to keep localStorage payload small).
+// Render a saved scan from history. Reconstructs a result object from the
+// stored history record. Each record stores title, description, fix, criterion,
+// wcag_level, and severity per issue — added in a bug fix after the initial
+// implementation shipped without description/fix fields.
 function showHistoryScan(id) {
   let history = [];
   try {
