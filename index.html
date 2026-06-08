@@ -21,6 +21,12 @@ header{background:#1B3D2F;padding:16px 24px;display:flex;justify-content:space-b
 
 main{max-width:760px;margin:0 auto;padding:28px 16px}
 .card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 14px rgba(0,0,0,0.06);margin-bottom:14px}
+/* Contrast coverage disclaimer card — always shown after a scan to prevent
+   false confidence about color contrast (stylesheet colors are not inspectable) */
+.contrast-coverage-card{border-left:3px solid #F59E0B;background:#FFFBEB}
+.contrast-badge{display:inline-block;background:#FEF3C7;color:#92400E;font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;margin-bottom:10px}
+.contrast-title{font-weight:600;font-size:15px;margin-bottom:8px;color:#1A1A1A}
+.contrast-body{font-size:13px;color:#555;line-height:1.6}
 
 .mode-badge{display:inline-flex;align-items:center;gap:5px;background:#E1F5EE;color:#085041;font-size:11px;padding:4px 10px;border-radius:20px;margin-bottom:14px;font-weight:500}
 
@@ -1643,10 +1649,17 @@ function analyzeHTML(htmlString, langCode) {
       });
     } else {
       passing++;
-      // Look up the positive pass description for this check in the user's language.
-      // Falls back to English if no translation exists for the current language.
-      const pt = PASS_TITLES[check.id];
-      if (pt) passing_items.push(pt[langCode] || pt.en);
+      // low_contrast is excluded from passing items even when it passes.
+      // A null result means "no inline style violations found" — it does
+      // NOT mean contrast is confirmed passing. Stylesheet colors (which
+      // cover 99% of real sites) are invisible to static analysis.
+      // Showing this as passing creates false legal confidence.
+      if (check.id !== 'low_contrast') {
+        // Look up the positive pass description for this check in the user's language.
+        // Falls back to English if no translation exists for the current language.
+        const pt = PASS_TITLES[check.id];
+        if (pt) passing_items.push(pt[langCode] || pt.en);
+      }
     }
   });
 
@@ -1716,6 +1729,11 @@ const T={
     printMeta:"Generated on {date} · {count} issues found · {level}",
     downloadBtnText:"Download Compliance Report",
     lawsuitRisk:"⚠ Frequently cited in ADA complaints",
+    contrastCard:{
+      badge:"Manual Review Required",
+      title:"Color Contrast: Limited Automated Coverage",
+      body:"This scan checks inline style colors only. Most production sites define colors in stylesheets, which static analysis cannot read. This result does NOT confirm your site passes WCAG 1.4.3. Verify all text using the WebAIM Contrast Checker at webaim.org/resources/contrastchecker — aim for 4.5:1 minimum for normal text, 3:1 for large text (18pt+ or 14pt+ bold).",
+    },
     report:{
       title:"AccessIQ Accessibility Compliance Report",
       scanDate:"Scan Date:",
@@ -1866,6 +1884,11 @@ const T={
     printMeta:"Generado el {date} · {count} problemas encontrados · {level}",
     downloadBtnText:"Descargar Reporte de Cumplimiento",
     lawsuitRisk:"⚠ Citado frecuentemente en quejas de la ADA",
+    contrastCard:{
+      badge:"Revisión Manual Requerida",
+      title:"Contraste de Color: Cobertura Automatizada Limitada",
+      body:"Este escaneo solo verifica colores en estilos en línea. La mayoría de sitios definen colores en hojas de estilo, que el análisis estático no puede leer. Este resultado NO confirma que tu sitio cumple WCAG 1.4.3. Verifica todo el texto con WebAIM Contrast Checker en webaim.org/resources/contrastchecker — apunta a 4.5:1 mínimo para texto normal, 3:1 para texto grande (18pt+ o 14pt+ negrita).",
+    },
     report:{
       title:"Reporte de Cumplimiento de Accesibilidad AccessIQ",
       scanDate:"Fecha de análisis:",
@@ -2075,6 +2098,13 @@ function toggleLang(){
   // Update any lawsuit risk badges currently visible in the issues list
   // (re-querying avoids a full re-render while keeping text in sync with the new language)
   document.querySelectorAll(".badge-lawsuit").forEach(el => el.textContent = t.lawsuitRisk);
+  // Update the contrast coverage card if it is currently visible
+  const cc = document.getElementById('contrast-coverage-card');
+  if (cc) {
+    cc.querySelector('.contrast-badge').textContent = t.contrastCard.badge;
+    cc.querySelector('.contrast-title').textContent = t.contrastCard.title;
+    cc.querySelector('.contrast-body').textContent = t.contrastCard.body;
+  }
   // Re-render history section if visible — dates must reformat for the new language
   if(document.getElementById("history-section").style.display!=="none") loadHistory();
   applyLearnTranslations();
@@ -2268,6 +2298,7 @@ function renderResults(r){
     passingSection.style.display = "none";
   }
 
+  renderContrastCoverageCard();
   document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -2434,6 +2465,28 @@ ${passingHtml}
 // ============================================================
 
 // Save the current scan result to localStorage history.
+// Renders a permanent disclaimer card about color contrast coverage limits.
+// Always appended to #results after every scan — not an issue card, does not
+// affect passing/failing counts. Removes any prior instance first to prevent
+// duplicates when the user re-scans or loads a history entry.
+function renderContrastCoverageCard() {
+  const t = tr();
+  const existing = document.getElementById('contrast-coverage-card');
+  if (existing) existing.remove(); // prevent duplicates on re-scan
+
+  const card = document.createElement('div');
+  card.id = 'contrast-coverage-card';
+  card.className = 'card contrast-coverage-card';
+  card.innerHTML = `
+    <div class="contrast-badge">${t.contrastCard.badge}</div>
+    <div class="contrast-title">${t.contrastCard.title}</div>
+    <div class="contrast-body">${t.contrastCard.body}</div>
+  `;
+
+  // Append after all results children so it always appears last
+  document.getElementById('results').appendChild(card);
+}
+
 // History is capped at 5 entries; oldest are dropped automatically.
 // All localStorage calls are wrapped in try/catch because access may fail
 // in private browsing, cross-origin contexts, or when storage is full.
