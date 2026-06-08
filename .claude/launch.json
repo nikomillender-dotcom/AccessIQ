@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "accessiq",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "7842", "--directory", "C:/Users/meowr/OneDrive/Documents/AccessIQ"],
+      "port": 7842
+    }
+  ]
+}
