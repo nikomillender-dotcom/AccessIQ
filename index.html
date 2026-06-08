@@ -239,6 +239,21 @@ textarea:focus{border-color:#1B3D2F}
 .myth-good{font-size:13px;color:#1B7A5A;line-height:1.5}
 
 footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px solid #EAE7E0;margin-top:8px}
+
+/* Scan history — recent scans stored in localStorage, shown below the input card */
+.history-section{background:#fff;border-radius:14px;padding:20px 24px;margin-bottom:14px;box-shadow:0 2px 14px rgba(0,0,0,0.06)}
+.history-title{font-size:15px;font-weight:700;color:#1a1a1a;margin-bottom:10px}
+.history-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;border:1px solid #eee;margin-bottom:6px;transition:background 0.15s}
+.history-row:hover{background:#f5f7fa}
+.history-date{font-size:13px;color:#555;flex:1}
+.history-badge{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600}
+.history-status{font-size:13px;color:#666}
+.history-clear{background:none;border:none;color:#999;font-size:12px;cursor:pointer;padding:4px 0;margin-top:4px;text-decoration:underline}
+.history-clear:hover{color:#333}
+/* History viewing banner — amber, same palette as .spa-banner */
+.history-banner{background:#FEF7EC;border:1px solid #F9D99A;border-left:4px solid #B06B0A;border-radius:10px;padding:14px 18px;margin-bottom:14px;display:flex;gap:12px;align-items:flex-start}
+.history-banner-icon{font-size:20px;flex-shrink:0;line-height:1.2}
+.history-banner-text{font-size:12.5px;color:#7A4807;line-height:1.55}
 </style>
 </head>
 <body>
@@ -297,7 +312,22 @@ footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px s
 
   <div class="err-box" id="err-box"></div>
 
+  <!-- Recent Scans — history stored in localStorage, max 5 entries.
+       Hidden on load; loadHistory() shows it when records exist. -->
+  <div class="history-section" id="history-section" style="display:none">
+    <div class="history-title" id="history-title">Recent Scans</div>
+    <div class="history-list" id="history-list"></div>
+    <button class="history-clear" id="history-clear" onclick="clearHistory()">Clear history</button>
+  </div>
+
   <div id="results" style="display:none">
+    <!-- History viewing banner — amber, shown when displaying a saved scan.
+         renderResults() always hides this; showHistoryScan() re-shows it after. -->
+    <div class="history-banner" id="history-viewing-banner" style="display:none">
+      <div class="history-banner-icon">🕐</div>
+      <div class="history-banner-text" id="history-viewing-text"></div>
+    </div>
+
     <!-- SPA shell detection banner — appears above level badge when the scanned
          HTML looks like a single-page app's initial shell. Explains that the
          scan only sees ~5% of the user-facing surface. -->
@@ -1788,6 +1818,13 @@ const T={
       myth2Good:"✅ The FTC fined accessiBe $1M for false compliance claims in 2025. Real accessibility happens in your code, not in a plugin overlay.",
       myth3Bad:"❌ \"Accessible design is ugly or limiting.\"",
       myth3Good:"✅ Apple, GOV.UK, the BBC — accessibility and great design are partners, not opposites."
+    },
+    history:{
+      title:"Recent Scans",
+      issuesFound:"{n} issues found",
+      allPassed:"All checks passed",
+      clearBtn:"Clear history",
+      viewingBanner:"Viewing saved scan from {date}. Run a new scan to update.",
     }
   },
   es:{
@@ -1930,6 +1967,13 @@ const T={
       myth2Good:"✅ La FTC multó a accessiBe con $1M por afirmaciones falsas en 2025. La accesibilidad real ocurre en tu código, no en un plugin.",
       myth3Bad:"❌ \"El diseño accesible es feo o limitante.\"",
       myth3Good:"✅ Apple, GOV.UK, BBC — la accesibilidad y el buen diseño son socios, no opuestos."
+    },
+    history:{
+      title:"Escaneos recientes",
+      issuesFound:"{n} problemas encontrados",
+      allPassed:"Todas las verificaciones pasaron",
+      clearBtn:"Borrar historial",
+      viewingBanner:"Viendo escaneo guardado del {date}. Ejecuta un nuevo escaneo para actualizar.",
     }
   }
 };
@@ -2018,6 +2062,8 @@ function toggleLang(){
     document.getElementById("passing-title").textContent=t.passingTitle;
     document.getElementById("passing-sub").textContent=t.passingSub;
   }
+  // Re-render history section if visible — dates must reformat for the new language
+  if(document.getElementById("history-section").style.display!=="none") loadHistory();
   applyLearnTranslations();
   applyScopeContent();
 }
@@ -2077,9 +2123,12 @@ async function runScan(){
   btnText.textContent=t.scanBtnText;
   lastResult=result;
   renderResults(result);
+  saveToHistory(result);
 }
 
 function renderResults(r){
+  // Hide the history viewing banner — this render is always live data, not a saved record.
+  document.getElementById("history-viewing-banner").style.display="none";
   const t=tr();
   const lv=(r.level||"non-compliant").toUpperCase().replace("-","_");
   const lvKey=lv==="AAA"?"AAA":lv==="AA"?"AA":lv==="A"?"A":"NC";
@@ -2366,9 +2415,151 @@ ${passingHtml}
   newWin.document.close();
 }
 
+// ============================================================
+// SCAN HISTORY — localStorage, max 5 records
+// ============================================================
+
+// Save the current scan result to localStorage history.
+// History is capped at 5 entries; oldest are dropped automatically.
+// All localStorage calls are wrapped in try/catch because access may fail
+// in private browsing, cross-origin contexts, or when storage is full.
+function saveToHistory(result) {
+  const record = {
+    id: Date.now(),
+    timestamp: new Date().toISOString(),
+    level: result.level,
+    passing: result.passing,
+    failing: result.failing,
+    totalChecks: result.totalChecks,
+    issues: result.issues.map(i => ({
+      id: i.id || '',
+      title: i.title,
+      description: i.description,
+      fix: i.fix,
+      criterion: i.criterion,
+      wcag_level: i.wcag_level,
+      severity: i.severity
+    }))
+  };
+
+  let history = [];
+  try {
+    const raw = localStorage.getItem("accessiq_history");
+    history = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(history)) history = [];
+  } catch(e) {
+    // silently continue — storage may be unavailable
+  }
+
+  history = [record, ...history].slice(0, 5);
+
+  try {
+    localStorage.setItem("accessiq_history", JSON.stringify(history));
+  } catch(e) {
+    // silently continue — storage may be unavailable
+  }
+
+  loadHistory();
+}
+
+// Read history from localStorage and render the history section.
+// Called on page load, after every save, and on language toggle.
+function loadHistory() {
+  let history = [];
+  try {
+    const raw = localStorage.getItem("accessiq_history");
+    history = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(history)) history = [];
+  } catch(e) {
+    history = [];
+  }
+
+  const section = document.getElementById("history-section");
+  if (history.length === 0) {
+    section.style.display = "none";
+    return;
+  }
+
+  const t = tr();
+  const th = t.history;
+
+  document.getElementById("history-title").textContent = th.title;
+  document.getElementById("history-clear").textContent = th.clearBtn;
+
+  const list = document.getElementById("history-list");
+  list.innerHTML = history.map(rec => {
+    const lv = (rec.level || "non-compliant").toUpperCase().replace(/-/g, "_");
+    const lvClass = lv === "AAA" ? "level-aaa"
+                  : lv === "AA"  ? "level-aa"
+                  : lv === "A"   ? "level-a"
+                  :                "level-nc";
+    const dateStr = new Date(rec.timestamp).toLocaleString(lang === "es" ? "es-MX" : "en-US");
+    const statusText = rec.failing === 0 ? th.allPassed : th.issuesFound.replace("{n}", rec.failing);
+    return `<div class="history-row" onclick="showHistoryScan(${rec.id})">
+      <span class="history-date">${dateStr}</span>
+      <span class="history-badge ${lvClass}">${escapeHTML(rec.level)}</span>
+      <span class="history-status">${statusText}</span>
+    </div>`;
+  }).join("");
+
+  section.style.display = "block";
+}
+
+// Render a saved scan from history. Reconstructs a partial result object
+// from the slim history record (issue titles and stats only — descriptions
+// and fix text are not stored to keep localStorage payload small).
+function showHistoryScan(id) {
+  let history = [];
+  try {
+    const raw = localStorage.getItem("accessiq_history");
+    history = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(history)) history = [];
+  } catch(e) {
+    history = [];
+  }
+
+  const record = history.find(r => r.id === id);
+  if (!record) return;
+
+  const reconstructed = {
+    level: record.level,
+    summary: "",
+    passing: record.passing,
+    failing: record.failing,
+    totalChecks: record.totalChecks,
+    issues: record.issues.map(i => ({
+      ...i,
+      count: 1,
+      samples: []
+    })),
+    passing_items: [],
+    spaShell: false,
+    recommendations: []
+  };
+
+  renderResults(reconstructed);
+
+  const t = tr();
+  const dateStr = new Date(record.timestamp).toLocaleString(lang === "es" ? "es-MX" : "en-US");
+  document.getElementById("history-viewing-text").textContent =
+    t.history.viewingBanner.replace("{date}", dateStr);
+  document.getElementById("history-viewing-banner").style.display = "flex";
+}
+
+// Remove all scan history from localStorage and hide the history section.
+function clearHistory() {
+  try {
+    localStorage.removeItem("accessiq_history");
+  } catch(e) {
+    // silently continue — storage may be unavailable
+  }
+  document.getElementById("history-section").style.display = "none";
+}
+
 // Initialize learn page content on load
 applyLearnTranslations();
 applyScopeContent();
+loadHistory();
 </script>
 </body>
 </html>
