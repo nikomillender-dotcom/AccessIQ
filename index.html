@@ -2494,9 +2494,12 @@ function saveToHistory(result) {
     id: Date.now(),
     timestamp: new Date().toISOString(),
     level: result.level,
+    summary: result.summary || "",
     passing: result.passing,
     failing: result.failing,
     totalChecks: result.totalChecks,
+    passing_items: result.passing_items || [],
+    recommendations: result.recommendations || [],
     issues: result.issues.map(i => ({
       id: i.id || '',
       title: i.title,
@@ -2504,7 +2507,10 @@ function saveToHistory(result) {
       fix: i.fix,
       criterion: i.criterion,
       wcag_level: i.wcag_level,
-      severity: i.severity
+      severity: i.severity,
+      lawsuit_risk: i.lawsuit_risk || false, // Persisted so badges survive history reload
+      count: i.count || 1,                   // Persisted so ×N badges are accurate in history
+      samples: i.samples || []               // Persisted so code proof blocks appear in history
     }))
   };
 
@@ -2572,9 +2578,11 @@ function loadHistory() {
 }
 
 // Render a saved scan from history. Reconstructs a result object from the
-// stored history record. Each record stores title, description, fix, criterion,
-// wcag_level, and severity per issue — added in a bug fix after the initial
-// implementation shipped without description/fix fields.
+// stored history record. Each record stores: level, summary, passing/failing/
+// totalChecks counts, passing_items array, recommendations array, and per-issue:
+// title, description, fix, criterion, wcag_level, severity, lawsuit_risk,
+// count, and samples. The || fallbacks handle old records written before this
+// schema was in place — those will degrade gracefully to empty sections.
 function showHistoryScan(id) {
   let history = [];
   try {
@@ -2590,21 +2598,22 @@ function showHistoryScan(id) {
 
   const reconstructed = {
     level: record.level,
-    summary: "",
+    summary: record.summary || "",         // Stored since schema v2; empty string for old records
     passing: record.passing,
     failing: record.failing,
     totalChecks: record.totalChecks,
     issues: record.issues.map(i => ({
-      ...i,
-      count: 1,
-      samples: []
+      ...i,                                // Spreads all stored fields (title, desc, fix, lawsuit_risk, etc.)
+      count: i.count || 1,                 // Stored since schema v2; fall back to 1 for old records
+      samples: i.samples || []             // Stored since schema v2; fall back to [] for old records
     })),
-    passing_items: [],
+    passing_items: record.passing_items || [],       // Stored since schema v2
     spaShell: false,
-    recommendations: []
+    recommendations: record.recommendations || []    // Stored since schema v2
   };
 
   renderResults(reconstructed);
+  lastResult = reconstructed; // Keep lastResult in sync so downloadComplianceReport() uses the viewed scan, not the most recent live scan
 
   const t = tr();
   const dateStr = new Date(record.timestamp).toLocaleString(lang === "es" ? "es-MX" : "en-US");
