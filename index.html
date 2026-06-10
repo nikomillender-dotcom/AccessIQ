@@ -1677,6 +1677,15 @@ function analyzeHTML(htmlString, langCode) {
   // critical-severity tag in each check represents "this is a definite failure
   // of the criterion" vs warning ("this might be a problem") vs info ("best
   // practice suggestion, not a strict requirement").
+  //
+  // v7: every user-visible string now frames the level as "automated checks",
+  // never as WCAG conformance. A blank page passing all static checks is NOT
+  // WCAG AAA — automation detects only ~30-57% of issues (Deque's published
+  // axe-core figure), and the FTC fined accessiBe $1M in 2025 for claiming
+  // automated compliance. The internal level values stay "non-compliant"/"A"/
+  // "AA"/"AAA" because history records and report color-mapping key off them;
+  // only the display strings (summaries, levels labels, noIssues) carry the
+  // caveat.
   const failedA_critical   = issues.some(i => i.wcag_level === "A"   && i.severity === "critical");
   const failedAA_critical  = issues.some(i => i.wcag_level === "AA"  && i.severity === "critical");
   const failedAAA_critical = issues.some(i => i.wcag_level === "AAA" && i.severity === "critical");
@@ -1719,7 +1728,7 @@ const T={
     issuesTitle:"Issues to fix",
     passingTitle:"What's working well",
     passingSub:"These checks passed — keep doing this as you build.",
-    noIssues:"✅ Excellent! No accessibility issues detected.",
+    noIssues:"✅ No issues found by automated checks. Manual testing is still required — see the checklist below.",
     howFix:"How to fix:",
     evidenceLabel:"Where in your code:",
     evidenceMore:"…and {n} more instance(s) elsewhere in the document.",
@@ -1803,20 +1812,20 @@ const T={
       }
     },
     levels:{
-      AAA:{icon:"⭐⭐⭐",label:"Level AAA — Gold standard"},
-      AA:{icon:"⭐⭐",label:"Level AA — Legally compliant"},
-      A:{icon:"⭐",label:"Level A — Minimum standard"},
-      NC:{icon:"⚠️",label:"Non-compliant — Fails basic requirements"}
+      AAA:{icon:"⭐⭐⭐",label:"Level AAA (automated checks)"},
+      AA:{icon:"⭐⭐",label:"Level AA (automated checks)"},
+      A:{icon:"⭐",label:"Level A (automated checks)"},
+      NC:{icon:"⚠️",label:"Non-compliant — fails automated Level A checks"}
     },
     sev:{critical:"Critical",warning:"Warning",info:"Note"},
     emptyErr:"Please paste some HTML to scan first.",
     parseErr:"Couldn't parse that HTML. Make sure it's valid markup.",
     footer:"Built with accessibility in mind • WCAG 2.1 • English & Español",
     summaries:{
-      aaa:"Excellent — passes all checked criteria across Levels A, AA, and AAA. This content meets the gold standard.",
-      aa:"Strong accessibility. Passes Levels A and AA (the legal standard most laws require). A few Level AAA refinements remain.",
-      a:"Meets minimum requirements but has Level AA issues. Most accessibility laws require AA, so these should be addressed.",
-      nc:"Fails one or more Level A criteria. These are critical issues that make content unusable for many people with disabilities."
+      aaa:"No failures found by any automated check across Levels A, AA, and AAA. Automated testing covers only part of WCAG — manual checks (keyboard, screen reader, full contrast) are still required before claiming conformance.",
+      aa:"No critical failures in automated Level A and AA checks — the levels most accessibility laws reference. Some Level AAA automated findings remain. Pair this result with manual testing before treating it as conformance.",
+      a:"Automated Level A checks passed, but critical Level AA failures were found. Most accessibility laws require AA — fix these first, then verify with manual testing.",
+      nc:"One or more automated Level A checks found critical failures. These are barriers that make content unusable for many people with disabilities — fix them before any further review."
     },
     learn:{
       heroTitle:"What is WCAG?",
@@ -1874,7 +1883,7 @@ const T={
     issuesTitle:"Problemas a corregir",
     passingTitle:"Qué funciona bien",
     passingSub:"Estas verificaciones pasaron — sigue haciéndolo así mientras construyes.",
-    noIssues:"✅ ¡Excelente! No se detectaron problemas.",
+    noIssues:"✅ Las verificaciones automatizadas no encontraron problemas. Aún se requieren pruebas manuales — consulta la lista de abajo.",
     howFix:"Cómo corregir:",
     evidenceLabel:"Dónde en tu código:",
     evidenceMore:"…y {n} instancia(s) más en otras partes del documento.",
@@ -1958,20 +1967,20 @@ const T={
       }
     },
     levels:{
-      AAA:{icon:"⭐⭐⭐",label:"Nivel AAA — Estándar de oro"},
-      AA:{icon:"⭐⭐",label:"Nivel AA — Cumplimiento legal"},
-      A:{icon:"⭐",label:"Nivel A — Estándar mínimo"},
-      NC:{icon:"⚠️",label:"No cumple — Falla requisitos básicos"}
+      AAA:{icon:"⭐⭐⭐",label:"Nivel AAA (verificaciones automatizadas)"},
+      AA:{icon:"⭐⭐",label:"Nivel AA (verificaciones automatizadas)"},
+      A:{icon:"⭐",label:"Nivel A (verificaciones automatizadas)"},
+      NC:{icon:"⚠️",label:"No cumple — falla verificaciones automatizadas de Nivel A"}
     },
     sev:{critical:"Crítico",warning:"Advertencia",info:"Nota"},
     emptyErr:"Por favor pega HTML para analizar.",
     parseErr:"No se pudo procesar el HTML. Asegúrate de que sea válido.",
     footer:"Construido pensando en la accesibilidad • WCAG 2.1 • English & Español",
     summaries:{
-      aaa:"Excelente — pasa todos los criterios en los Niveles A, AA y AAA. Este contenido cumple el estándar de oro.",
-      aa:"Accesibilidad fuerte. Pasa los Niveles A y AA (el estándar legal). Quedan algunos refinamientos de Nivel AAA.",
-      a:"Cumple los requisitos mínimos pero tiene problemas de Nivel AA. La mayoría de leyes requieren AA, así que estos deben corregirse.",
-      nc:"Falla uno o más criterios de Nivel A. Estos son problemas críticos que hacen el contenido inutilizable para muchas personas con discapacidades."
+      aaa:"Ninguna verificación automatizada encontró fallas en los Niveles A, AA y AAA. Las pruebas automatizadas cubren solo una parte de WCAG — aún se requieren verificaciones manuales (teclado, lector de pantalla, contraste completo) antes de afirmar conformidad.",
+      aa:"Sin fallas críticas en las verificaciones automatizadas de Nivel A y AA — los niveles que la mayoría de las leyes de accesibilidad exigen. Quedan algunos hallazgos automatizados de Nivel AAA. Combina este resultado con pruebas manuales antes de tratarlo como conformidad.",
+      a:"Las verificaciones automatizadas de Nivel A pasaron, pero se encontraron fallas críticas de Nivel AA. La mayoría de las leyes exigen AA — corrige estas fallas primero y luego verifica con pruebas manuales.",
+      nc:"Una o más verificaciones automatizadas de Nivel A encontraron fallas críticas. Son barreras que hacen el contenido inutilizable para muchas personas con discapacidades — corrígelas antes de cualquier otra revisión."
     },
     learn:{
       heroTitle:"¿Qué es WCAG?",
