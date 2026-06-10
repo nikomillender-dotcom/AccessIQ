@@ -756,7 +756,22 @@ const CHECKS = [
     detect: (doc) => {
       // Screen reader users often navigate a page by pulling up a list of all links.
       // Generic text like "click here" gives zero context in that list view.
-      const bad = ["click here", "here", "read more", "more", "click", "link", "this", "this link"];
+      //
+      // English AND Spanish phrases are both matched — the scanned page can be
+      // in either language regardless of the UI language, and this tool ships
+      // to a bilingual market. Unaccented Spanish variants are included because
+      // real-world markup often omits accents.
+      const bad = [
+        // English
+        "click here", "here", "read more", "more", "click", "link", "this", "this link",
+        "learn more", "more info", "more information", "details", "view", "see more",
+        "go", "continue", "click this link", "find out more",
+        // Spanish (accented + unaccented variants)
+        "haz clic aquí", "haga clic aquí", "clic aquí", "pulse aquí", "aquí", "aqui",
+        "leer más", "leer mas", "ver más", "ver mas", "más", "mas",
+        "más información", "mas informacion", "más info", "mas info",
+        "detalles", "continuar", "ir", "enlace", "este enlace", "saber más", "saber mas"
+      ];
       const links = doc.querySelectorAll("a");
       const flagged = [];
       links.forEach(a => {
@@ -801,25 +816,41 @@ const CHECKS = [
     severity: "critical",
     lawsuit_risk: true, // Non-semantic interactive elements block keyboard / screen-reader users
     detect: (doc) => {
-      // A div or span with onclick but no keyboard accessibility is unreachable by
-      // keyboard. To pass: it needs BOTH role="button" AND tabindex (plus key handlers).
+      // A div/span with onclick needs BOTH an interactive role AND a non-negative
+      // tabindex to be usable: the role makes screen readers announce it as
+      // actionable, the tabindex makes the Tab key reach it. Either one alone is
+      // still a barrier, so partial cases are flagged too — with a breakdown so
+      // the description can say exactly what's missing.
+      //
+      // v7: the role must be an INTERACTIVE role. Previously any role passed,
+      // so role="img" + tabindex="0" slipped through even though screen readers
+      // would never announce it as actionable. We also reject tabindex="-1":
+      // it removes the element from the Tab order, so it is not keyboard-reachable.
+      const interactiveRoles = new Set(["button","link","menuitem","menuitemcheckbox","menuitemradio","tab","checkbox","radio","switch","option"]);
       const els = doc.querySelectorAll("div[onclick], span[onclick]");
       const bad = [];
+      let missingRole = 0, missingTabindex = 0;
       els.forEach(el => {
         const role = (el.getAttribute("role") || "").toLowerCase();
         // role="none" or "presentation" = explicitly non-interactive. Don't flag.
         // These are sometimes used on wrappers that have analytics onclick handlers
         // but are not meant to be interactive UI components.
         if (role === "none" || role === "presentation") return;
-        // To be keyboard-accessible as a button: needs BOTH role="button" AND tabindex.
-        // Flagging if either is missing.
-        if (!el.getAttribute("role") || !el.getAttribute("tabindex")) bad.push(el);
+        const hasInteractiveRole = interactiveRoles.has(role);
+        const tabVal = parseInt(el.getAttribute("tabindex"), 10);
+        const keyboardReachable = !isNaN(tabVal) && tabVal >= 0;
+        if (hasInteractiveRole && keyboardReachable) return; // fully accessible — pass
+        if (!hasInteractiveRole) missingRole++;
+        if (!keyboardReachable) missingTabindex++;
+        bad.push(el);
       });
-      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+      return bad.length > 0
+        ? { count: bad.length, missingRole, missingTabindex, samples: collectSamples(bad) }
+        : null;
     },
     text: {
-      en: { title: "Divs or spans used as buttons", desc: (n) => `${n} element${n>1?"s have":" has"} an onclick handler but isn't keyboard-accessible. Tab key won't reach them and Enter won't activate them.`, fix: 'Use real <button> elements for actions. If you must use a div, add role="button" and tabindex="0" plus keyboard event listeners for Enter and Space.' },
-      es: { title: "Divs o spans usados como botones", desc: (n) => `${n} elemento${n>1?"s tienen":" tiene"} un manejador onclick pero no es accesible por teclado. La tecla Tab no los alcanza y Enter no los activa.`, fix: 'Usa elementos <button> reales para acciones. Si debes usar un div, agrega role="button" y tabindex="0" más manejadores de eventos de teclado para Enter y Espacio.' }
+      en: { title: "Divs or spans used as buttons", desc: (n, info) => `${n} element${n>1?"s have":" has"} an onclick handler but ${n>1?"aren't":"isn't"} fully keyboard-accessible (${info?.missingRole ?? 0} missing an interactive role, ${info?.missingTabindex ?? 0} missing a focusable tabindex). Screen readers won't announce them as actionable, or the Tab key won't reach them.`, fix: 'Use real <button> elements for actions. If you must use a div, add role="button" and tabindex="0" plus keyboard event listeners for Enter and Space.' },
+      es: { title: "Divs o spans usados como botones", desc: (n, info) => `${n} elemento${n>1?"s tienen":" tiene"} un manejador onclick pero no ${n>1?"son":"es"} totalmente accesible${n>1?"s":""} por teclado (${info?.missingRole ?? 0} sin rol interactivo, ${info?.missingTabindex ?? 0} sin tabindex enfocable). Los lectores de pantalla no los anunciarán como accionables, o la tecla Tab no los alcanzará.`, fix: 'Usa elementos <button> reales para acciones. Si debes usar un div, agrega role="button" y tabindex="0" más manejadores de eventos de teclado para Enter y Espacio.' }
     }
   },
 
