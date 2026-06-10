@@ -1003,6 +1003,10 @@ const CHECKS = [
     id: "landmark_main",
     wcag_level: "A",
     criterion: "1.3.1",
+    // Deliberately info, not higher (reviewed in v7): a missing <main> is a
+    // technique gap, not a definitive 1.3.1 failure — and the real navigation
+    // barrier (no way to bypass repeated blocks, 2.4.1) is independently
+    // covered by the skip_link check.
     severity: "info",
     detect: (doc) => {
       // Screen reader users navigate by landmark regions to skip directly to content.
@@ -1281,7 +1285,13 @@ const CHECKS = [
     id: "lang_attr_valid",
     wcag_level: "A",
     criterion: "3.1.1",
-    severity: "warning",
+    // v7: promoted from warning to critical. An invalid lang value causes screen
+    // readers to fall back to the browser default (see detect comment below) —
+    // functionally identical to the missing-lang case that html_lang already
+    // grades critical. Same user impact, same severity. False-positive risk is
+    // low: >3-char values are definitively invalid per BCP 47, and 2-char codes
+    // are validated against the full ISO 639-1 list.
+    severity: "critical",
     detect: (doc) => {
       // This check is the companion to html_lang. html_lang catches a MISSING lang
       // attribute. This catches a lang attribute that IS present but uses an invalid
