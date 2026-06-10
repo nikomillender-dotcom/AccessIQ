@@ -85,7 +85,7 @@ Adding a new check = one entry in CHECKS + one entry in PASS_TITLES. Nothing els
 6. **`detect()` must return null for passing, `{ count, ...extras }` for failing.**
    Never return false, 0, or an empty object for a pass.
 
-7. **No regressions.** After any structural change, mentally verify all 26
+7. **No regressions.** After any structural change, mentally verify all 29
    existing checks still behave correctly against the SAMPLE HTML in the file.
 
 ---

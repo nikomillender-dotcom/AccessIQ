@@ -500,10 +500,12 @@ footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px s
 //        SPA shell → install axe DevTools/WAVE, etc. Always-on items cover
 //        screen reader testing and stylesheet contrast verification.
 //
-// Total checks: 26 (Level A: 24, Level AA: 1, Level AAA: 1)
+// Total checks: 29 (Level A: 26, Level AA: 2, Level AAA: 1)
 // ============================================================
 
-// SAMPLE — comprehensive demo HTML that exercises 23 of 26 checks.
+// SAMPLE — comprehensive demo HTML that exercises 23 of 29 checks.
+// The three v7 additions (meta_refresh, viewport_zoom, marquee_blink) pass
+// on it — the sample has no meta refresh, no viewport meta, no marquee.
 // Designed so Christian/Jun click "Load sample" and see the full feature set.
 // Intentional passing checks: html_lang (lang present, just invalid),
 // page_title (has <title>), landmark_main (has <main>) — these populate
@@ -1524,6 +1526,110 @@ const CHECKS = [
         fix: 'Agrega un <caption> como primer hijo de <table>: <table><caption>Ventas mensuales por región</caption>...</table>. Alternativamente, agrega aria-label="..." directamente al elemento <table>, o usa aria-labelledby apuntando a un encabezado cercano.'
       }
     }
+  },
+
+  // === v7 ADDITIONS — timing, zoom, and motion ===
+
+  {
+    id: "meta_refresh",
+    wcag_level: "A",
+    criterion: "2.2.1",
+    severity: "critical",
+    detect: (doc) => {
+      // <meta http-equiv="refresh"> with a positive delay reloads or redirects
+      // the page on a timer the user cannot stop, extend, or adjust. W3C failure
+      // techniques F40 (timed redirect) and F41 (timed reload) document this as
+      // a definite failure of 2.2.1 — hence critical severity.
+      // Delay 0 is excluded: an instant client-side redirect is a permitted
+      // technique (the user never experiences a timed interruption).
+      // Delays of 20+ hours (72000s) are excluded per the 2.2.1 exception.
+      const metas = doc.querySelectorAll("meta[http-equiv]");
+      const bad = [];
+      metas.forEach(m => {
+        if ((m.getAttribute("http-equiv") || "").toLowerCase() !== "refresh") return;
+        // content is "N" or "N; url=..." — parseFloat reads the leading number
+        const delay = parseFloat(m.getAttribute("content") || "");
+        if (!isNaN(delay) && delay > 0 && delay < 72000) bad.push(m);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: {
+        title: "Timed page refresh or redirect",
+        desc: (n) => `${n} <meta http-equiv="refresh"> tag${n>1?"s":""} with a timed delay found. The page reloads or redirects on a timer the user cannot stop, extend, or adjust — screen reader users and slow readers can be interrupted mid-task.`,
+        fix: 'Remove the meta refresh. For redirects, use a server-side redirect (301/302) or an instant client-side redirect (delay of 0). If content must update periodically, let the user trigger the refresh or provide controls to pause and extend the timer.'
+      },
+      es: {
+        title: "Actualización o redirección de página temporizada",
+        desc: (n) => `Se encontr${n>1?"aron":"ó"} ${n} etiqueta${n>1?"s":""} <meta http-equiv="refresh"> con retraso temporizado. La página se recarga o redirige con un temporizador que el usuario no puede detener, extender ni ajustar — los usuarios de lectores de pantalla y los lectores lentos pueden ser interrumpidos a mitad de una tarea.`,
+        fix: 'Elimina el meta refresh. Para redirecciones, usa una redirección del servidor (301/302) o una redirección instantánea del lado del cliente (retraso de 0). Si el contenido debe actualizarse periódicamente, deja que el usuario active la actualización o proporciona controles para pausar y extender el temporizador.'
+      }
+    }
+  },
+
+  {
+    id: "viewport_zoom",
+    wcag_level: "AA",
+    criterion: "1.4.4",
+    severity: "critical",
+    detect: (doc) => {
+      // WCAG 1.4.4 requires text to be resizable to 200%. user-scalable=no (or =0)
+      // or a maximum-scale below 2 blocks pinch-zoom on mobile browsers, making
+      // magnification impossible for low-vision users. This is unambiguous in
+      // static HTML, so critical severity is safe — there is no legitimate
+      // accessibility reason to lock zoom below 2x.
+      const metas = doc.querySelectorAll("meta[name='viewport']");
+      const bad = [];
+      metas.forEach(m => {
+        // Strip whitespace so "user-scalable = no" and "user-scalable=no" both match
+        const content = (m.getAttribute("content") || "").toLowerCase().replace(/\s+/g, "");
+        if (content.includes("user-scalable=no") || content.includes("user-scalable=0")) { bad.push(m); return; }
+        const maxScale = content.match(/maximum-scale=([0-9.]+)/);
+        if (maxScale && parseFloat(maxScale[1]) < 2) bad.push(m);
+      });
+      return bad.length > 0 ? { count: bad.length, samples: collectSamples(bad) } : null;
+    },
+    text: {
+      en: {
+        title: "Pinch-zoom disabled in viewport meta tag",
+        desc: (n) => `${n} viewport meta tag${n>1?"s block":" blocks"} zooming with user-scalable=no or a maximum-scale below 2. Low-vision users rely on pinch-zoom to read text — disabling it makes content unreadable on mobile devices.`,
+        fix: 'Remove user-scalable=no and any maximum-scale below 2 from the viewport meta tag. Recommended: <meta name="viewport" content="width=device-width, initial-scale=1">'
+      },
+      es: {
+        title: "Zoom táctil deshabilitado en la metaetiqueta viewport",
+        desc: (n) => `${n} metaetiqueta${n>1?"s":""} viewport bloquea${n>1?"n":""} el zoom con user-scalable=no o un maximum-scale menor a 2. Los usuarios con baja visión dependen del zoom para leer — deshabilitarlo hace el contenido ilegible en dispositivos móviles.`,
+        fix: 'Elimina user-scalable=no y cualquier maximum-scale menor a 2 de la metaetiqueta viewport. Recomendado: <meta name="viewport" content="width=device-width, initial-scale=1">'
+      }
+    }
+  },
+
+  {
+    id: "marquee_blink",
+    wcag_level: "A",
+    criterion: "2.2.2",
+    severity: "critical",
+    detect: (doc) => {
+      // <marquee> scrolls and <blink> flashes content automatically with no
+      // pause/stop/hide mechanism — documented WCAG failures F16 (scrolling)
+      // and F47 (blink). Both elements are deprecated; DOMParser still parses
+      // them as queryable elements, so detection is reliable. A marquee with a
+      // small loop count could theoretically stop within 5 seconds, but that
+      // attribute is so rare that flagging all marquees is the honest default.
+      const els = doc.querySelectorAll("marquee, blink");
+      return els.length > 0 ? { count: els.length, samples: collectSamples(els) } : null;
+    },
+    text: {
+      en: {
+        title: "Moving or blinking content (<marquee>/<blink>)",
+        desc: (n) => `${n} <marquee> or <blink> element${n>1?"s":""} found. Auto-moving or blinking content can't be paused or stopped, which distracts users with attention or cognitive disabilities and can make surrounding content unreadable.`,
+        fix: 'Remove <marquee> and <blink> — both are deprecated HTML. If content must animate, use CSS animation with a visible pause/stop control, and respect the prefers-reduced-motion media query.'
+      },
+      es: {
+        title: "Contenido en movimiento o parpadeante (<marquee>/<blink>)",
+        desc: (n) => `Se encontr${n>1?"aron":"ó"} ${n} elemento${n>1?"s":""} <marquee> o <blink>. El contenido que se mueve o parpadea automáticamente no se puede pausar ni detener, lo que distrae a usuarios con discapacidades cognitivas o de atención y puede hacer ilegible el contenido circundante.`,
+        fix: 'Elimina <marquee> y <blink> — ambos son HTML obsoleto. Si el contenido debe animarse, usa animación CSS con un control visible de pausa/detención y respeta la media query prefers-reduced-motion.'
+      }
+    }
   }
 
 ];
@@ -1622,7 +1728,10 @@ const PASS_TITLES = {
   lang_attr_valid:       { en: "Language code is a valid BCP 47 tag",     es: "El código de idioma es BCP 47 válido" },
   fieldset_legend:       { en: "Radio groups use fieldset + legend",      es: "Grupos de radio usan fieldset + legend" },
   table_headers:         { en: "Data tables have header cells",           es: "Tablas de datos tienen celdas de encabezado" },
-  table_caption:         { en: "Data tables have labels or captions",     es: "Tablas de datos tienen etiquetas" }
+  table_caption:         { en: "Data tables have labels or captions",     es: "Tablas de datos tienen etiquetas" },
+  meta_refresh:          { en: "No timed refresh or redirect",            es: "Sin actualización o redirección temporizada" },
+  viewport_zoom:         { en: "Zoom is not blocked on mobile",           es: "El zoom no está bloqueado en móviles" },
+  marquee_blink:         { en: "No marquee or blink elements",            es: "Sin elementos marquee ni blink" }
 };
 
 // ============================================================
@@ -1784,7 +1893,8 @@ const T={
         "Generic link text and javascript: hrefs",
         "Inline color contrast (style= attributes only)",
         "Duplicate IDs, fake buttons, missing video captions",
-        "Outdated disability language patterns"
+        "Outdated disability language patterns",
+        "Timed refresh, blocked pinch-zoom, marquee/blink elements"
       ],
       missesTitle:"✗ This scanner cannot catch",
       misses:[
@@ -1939,7 +2049,8 @@ const T={
         "Texto de enlace genérico y hrefs javascript:",
         "Contraste de color en línea (solo atributos style=)",
         "IDs duplicados, botones falsos, videos sin subtítulos",
-        "Lenguaje desactualizado sobre discapacidad"
+        "Lenguaje desactualizado sobre discapacidad",
+        "Actualización temporizada, zoom bloqueado, elementos marquee/blink"
       ],
       missesTitle:"✗ Este escáner no puede detectar",
       misses:[
