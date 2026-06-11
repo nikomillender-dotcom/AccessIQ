@@ -9,7 +9,27 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Outfit',sans-serif;background:#F7F5EF;min-height:100vh;color:#1A1A1A}
 header{background:#1B3D2F;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.brand{font-family:'Fraunces',serif;font-size:26px;color:#E6F2EB;letter-spacing:-0.5px}
+/* font-weight:400 keeps the h1 visually identical to the div it replaced
+   (h1 defaults to bold; the brand was designed at normal weight) */
+.brand{font-family:'Fraunces',serif;font-size:26px;font-weight:400;color:#E6F2EB;letter-spacing:-0.5px}
+
+/* Visually hidden but present in the accessibility tree — the standard
+   clip-rect pattern. Used for the scan-status live region. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Skip link: off-screen until keyboard focus lands on it, then visible at
+   the top. First focusable element on the page. */
+.skip-link{position:absolute;left:-9999px;top:0;z-index:100;background:#1B3D2F;color:#fff;padding:10px 18px;border-radius:0 0 8px 0;font-size:13px;text-decoration:none}
+.skip-link:focus{left:0}
+
+/* Visible keyboard focus on all interactive controls. :focus-visible (not
+   :focus) so mouse clicks don't paint rings. 2.4.7 — and the manual check
+   our own "Beyond this scan" section tells users to perform. */
+.btn-primary:focus-visible,.btn-ghost:focus-visible,.page-tab:focus-visible,.lang-btn:focus-visible,.btn-print:focus-visible,.history-row:focus-visible,.history-clear:focus-visible{outline:2px solid #1B3D2F;outline-offset:2px}
+.lang-btn:focus-visible{outline-color:#E6F2EB}
+
+/* Label above the HTML input textarea */
+.input-label{display:block;font-size:13px;font-weight:600;color:#1A1A1A;margin-bottom:6px}
 .brand-tag{font-size:11px;color:#6FAF8A;margin-top:2px;letter-spacing:0.3px}
 .lang-btn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#D4EAD9;padding:7px 16px;border-radius:20px;cursor:pointer;font-size:13px;font-family:'Outfit',sans-serif}
 .lang-btn:hover{background:rgba(255,255,255,0.18)}
@@ -246,7 +266,9 @@ textarea:focus{border-color:#1B3D2F}
 .myth-bad{font-size:13px;color:#C13F2A;margin-bottom:6px;line-height:1.5}
 .myth-good{font-size:13px;color:#1B7A5A;line-height:1.5}
 
-footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px solid #EAE7E0;margin-top:8px}
+/* #666 not #bbb: #bbb on white is 3.0:1 — below the 4.5:1 our own
+   low_contrast check enforces. The checker must pass its own scan. */
+footer{text-align:center;padding:20px;color:#666;font-size:11px;border-top:1px solid #EAE7E0;margin-top:8px}
 
 /* Scan history — recent scans stored in localStorage, shown below the input card */
 .history-section{background:#fff;border-radius:14px;padding:20px 24px;margin-bottom:14px;box-shadow:0 2px 14px rgba(0,0,0,0.06)}
@@ -266,6 +288,11 @@ footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px s
 </head>
 <body>
 
+<!-- Skip link — first focusable element on the page so keyboard users can
+     bypass the header and nav. Visually hidden until focused (see .skip-link
+     CSS). Our own skip_link check looks for exactly this pattern. -->
+<a href="#main" class="skip-link" id="skip-link">Skip to main content</a>
+
 <!-- Print-only header — only renders when user prints. Hidden in normal view. -->
 <div class="print-header" id="print-header">
   <div class="print-title">AccessIQ Accessibility Report</div>
@@ -274,7 +301,9 @@ footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px s
 
 <header>
   <div>
-    <div class="brand">AccessIQ</div>
+    <!-- h1, not div: the page needs exactly one h1 (our own no_h1 check).
+         Site name as h1 is the standard single-page-app pattern. -->
+    <h1 class="brand">AccessIQ</h1>
     <div class="brand-tag" id="tagline">WCAG 2.1 accessibility checker</div>
   </div>
   <button class="lang-btn" onclick="toggleLang()">🌐 <span id="lang-label">Español</span></button>
@@ -285,13 +314,16 @@ footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px s
   <button class="page-tab" id="page-learn" onclick="switchPage('learn')">📚 <span id="nav-learn">Learn about WCAG</span></button>
 </nav>
 
-<main>
+<main id="main">
 
 <!-- SCANNER PAGE -->
 <div id="scanner-section">
 
   <div class="card">
     <div class="mode-badge">⚡ <span id="mode-text">Instant pattern-based detection — runs entirely in your browser</span></div>
+    <!-- Visible label, not aria-label: helps sighted users too, and our own
+         input_label check requires inputs to be labeled. -->
+    <label class="input-label" for="html-in" id="input-label">Paste your HTML here</label>
     <textarea id="html-in" placeholder="Paste HTML here...&#10;&#10;Tip: In desktop Chrome/Safari, right-click → View Page Source → Select All → Copy."></textarea>
     <div class="btn-row">
       <button class="btn-ghost" onclick="loadSample()">📄 <span id="sample-btn">Load sample</span></button>
@@ -318,7 +350,15 @@ footer{text-align:center;padding:20px;color:#bbb;font-size:11px;border-top:1px s
     </div>
   </details>
 
-  <div class="err-box" id="err-box"></div>
+  <!-- role="alert" makes screen readers announce errors when they appear.
+       Assertive is appropriate here: the content is one short sentence and
+       the user just acted (clicked Scan), so interruption is expected. -->
+  <div class="err-box" id="err-box" role="alert"></div>
+
+  <!-- Visually-hidden live region announcing scan completion to screen
+       readers. We deliberately do NOT put aria-live on #results — that would
+       read the entire results dump. One short status sentence instead. -->
+  <div class="sr-only" id="scan-status" role="status" aria-live="polite"></div>
 
   <!-- Recent Scans — history stored in localStorage, max 5 entries.
        Hidden on load; loadHistory() shows it when records exist. -->
@@ -1279,7 +1319,16 @@ const CHECKS = [
       // Checks for outdated or harmful disability terminology in body text.
       // Modern style guides and disability communities have updated preferences.
       // This check helps content teams align with current standards.
-      const text = (doc.body?.textContent || "").toLowerCase();
+      //
+      // v7: script and style content is excluded before reading textContent.
+      // Screen readers never read <script>/<style> text, so phrases inside
+      // them aren't user-facing content — including them produced false
+      // positives on any page whose JavaScript contains the flagged words
+      // (this very tool's own source being the proving case).
+      // Cloning keeps the caller's parsed document intact.
+      const bodyClone = doc.body ? doc.body.cloneNode(true) : null;
+      bodyClone?.querySelectorAll("script, style").forEach(el => el.remove());
+      const text = (bodyClone?.textContent || "").toLowerCase();
       const violations = [];
       const phrases = [
         { bad: "handicapped",           good: '"person with a disability" or "disabled person"' },
@@ -1859,6 +1908,14 @@ const T={
   en:{
     tagline:"WCAG 2.1 accessibility checker",
     langLabel:"Español",
+    skipLink:"Skip to main content",
+    inputLabel:"Paste your HTML here",
+    docTitleScanner:"AccessIQ — WCAG Accessibility Checker",
+    docTitleLearn:"Learn about WCAG — AccessIQ",
+    scanStatus:{
+      done:"Scan complete — {n} issue(s) found. Results are below.",
+      none:"Scan complete — no issues found by automated checks. Results are below."
+    },
     navScanner:"Scanner",
     navLearn:"Learn about WCAG",
     modeText:"Instant pattern-based detection — runs entirely in your browser",
@@ -2019,6 +2076,14 @@ const T={
   es:{
     tagline:"Verificador de accesibilidad WCAG 2.1",
     langLabel:"English",
+    skipLink:"Saltar al contenido principal",
+    inputLabel:"Pega tu HTML aquí",
+    docTitleScanner:"AccessIQ — Verificador de Accesibilidad WCAG",
+    docTitleLearn:"Aprende sobre WCAG — AccessIQ",
+    scanStatus:{
+      done:"Análisis completo — se encontraron {n} problema(s). Los resultados están abajo.",
+      none:"Análisis completo — las verificaciones automatizadas no encontraron problemas. Los resultados están abajo."
+    },
     navScanner:"Analizador",
     navLearn:"Aprende sobre WCAG",
     modeText:"Detección instantánea basada en patrones — funciona completamente en tu navegador",
@@ -2227,6 +2292,14 @@ function applyLearnTranslations(){
 function toggleLang(){
   lang=lang==="en"?"es":"en";
   const t=tr();
+  // Keep the document's lang attribute in sync — screen readers pick their
+  // pronunciation engine from it (3.1.1). Without this, Spanish UI text gets
+  // read with English phonemes.
+  document.documentElement.lang=lang;
+  // Document title is language- and page-dependent (2.4.2)
+  document.title=page==="learn"?t.docTitleLearn:t.docTitleScanner;
+  document.getElementById("skip-link").textContent=t.skipLink;
+  document.getElementById("input-label").textContent=t.inputLabel;
   document.getElementById("tagline").textContent=t.tagline;
   document.getElementById("lang-label").textContent=t.langLabel;
   document.getElementById("nav-scanner").textContent=t.navScanner;
@@ -2278,11 +2351,16 @@ function toggleLang(){
 
 function switchPage(p){
   page=p;
+  const t=tr();
+  // Browser tab title must reflect the current view (2.4.2)
+  document.title=p==="learn"?t.docTitleLearn:t.docTitleScanner;
   document.getElementById("scanner-section").style.display=p==="scanner"?"block":"none";
   document.getElementById("learn-section").style.display=p==="learn"?"block":"none";
   document.getElementById("page-scanner").className="page-tab"+(p==="scanner"?" on":"");
   document.getElementById("page-learn").className="page-tab"+(p==="learn"?" on":"");
-  window.scrollTo({top:0,behavior:"smooth"});
+  // Respect prefers-reduced-motion: instant jump instead of animated scroll
+  const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top:0,behavior:reduceMotion?"auto":"smooth"});
 }
 
 function loadSample(){document.getElementById("html-in").value=SAMPLE;}
@@ -2332,6 +2410,14 @@ async function runScan(){
   lastResult=result;
   renderResults(result);
   saveToHistory(result);
+
+  // Announce completion to screen readers via the polite live region.
+  // Focus stays on the scan button, so without this announcement a screen
+  // reader user has no idea the results rendered below.
+  document.getElementById("scan-status").textContent =
+    result.failing > 0
+      ? t.scanStatus.done.replace("{n}", result.failing)
+      : t.scanStatus.none;
 }
 
 function renderResults(r){
@@ -2464,7 +2550,9 @@ function renderResults(r){
   }
 
   renderContrastCoverageCard();
-  document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+  // Respect prefers-reduced-motion: instant jump instead of animated scroll
+  const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("results").scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"start"});
 }
 
 // Populates the scope disclosure section content from the current language.
@@ -2746,7 +2834,12 @@ function loadHistory() {
                   :                "level-nc";
     const dateStr = new Date(rec.timestamp).toLocaleString(lang === "es" ? "es-MX" : "en-US");
     const statusText = rec.failing === 0 ? th.allPassed : th.issuesFound.replace("{n}", rec.failing);
-    return `<div class="history-row" onclick="showHistoryScan(${rec.id})">
+    // role="button" + tabindex="0" + Enter/Space handler: a clickable div is
+    // the exact pattern our own div_button check flags — the checker must
+    // pass its own scan. preventDefault on Space stops the page scrolling.
+    return `<div class="history-row" role="button" tabindex="0"
+      onclick="showHistoryScan(${rec.id})"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showHistoryScan(${rec.id})}">
       <span class="history-date">${dateStr}</span>
       <span class="history-badge ${lvClass}">${escapeHTML(rec.level)}</span>
       <span class="history-status">${statusText}</span>
