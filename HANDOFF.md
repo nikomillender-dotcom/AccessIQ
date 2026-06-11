@@ -32,7 +32,41 @@ Key architecture rules (from CLAUDE.md — never break these):
 
 ---
 
-## Git history (3 commits this session)
+## v7 — Credibility Hardening release (June 2026)
+
+Shipped in seven commits ahead of public launch. Driving principle: the FTC
+fined accessiBe $1M (2025) for claiming automated WCAG compliance; AccessIQ
+differentiates by honest claims. What changed:
+
+1. **Grading reframed as "automated checks"** — all summaries, level badge
+   labels ("Gold standard"/"Legally compliant" removed), and noIssues strings
+   now say "automated checks" and point to required manual testing. Internal
+   level values unchanged (history/report compatibility).
+2. **lang_attr_valid promoted to critical** — same user impact as missing lang.
+3. **Three new checks (26 → 29)**: meta_refresh (2.2.1), viewport_zoom (1.4.4),
+   marquee_blink (2.2.2). All critical.
+4. **Stronger detects**: link_text now matches 40 phrases incl. Spanish;
+   div_button requires an interactive role + tabindex >= 0 and reports a
+   missing-role/missing-tabindex breakdown.
+5. **Compliance report Coverage section** — runtime-derived list of the 16
+   unique A/AA criteria covered "of the 50"; footer cites the honest 30–57%
+   automation-detection figure.
+6. **AccessIQ passes its own scan (zero findings, AAA)**: textarea label,
+   keyboard-accessible history rows, footer contrast #bbb→#666, lang attr
+   synced on toggle, h1 brand, skip link, sr-only scan-status live region,
+   role="alert" err-box, :focus-visible outlines, document.title updates,
+   prefers-reduced-motion respected. people_first now excludes script/style
+   text (was false-positiving on pages whose JS contains flagged words).
+7. **Learn page expanded**: WCAG versions (+ no-"Level 4" note), "first 10
+   minutes" manual testing guide, 10-term glossary. Glossary rows generated
+   from T arrays via createElement/textContent.
+
+**Marketing-grade claim, verified:** paste AccessIQ's own HTML into itself →
+zero findings, Level AAA (automated checks).
+
+---
+
+## Git history (3 commits in the original session)
 
 ```
 4ea6eb7  feat: add localStorage scan history
@@ -40,7 +74,12 @@ Key architecture rules (from CLAUDE.md — never break these):
 3521a17  feat: compliance report export (downloadComplianceReport)
 ```
 
-The repo was initialized from scratch this session (no prior git history).
+The repo was initialized from scratch that session. Later sessions added
+lawsuit-risk badges, the contrast coverage card, enriched history storage
+(summary/passing_items/recommendations/lawsuit_risk/count/samples now stored),
+and the v7 credibility release above. See `git log` for the full list.
+Deployed via Netlify auto-deploy on push to main:
+https://github.com/nikomillender-dotcom/AccessIQ
 
 ---
 
@@ -194,10 +233,11 @@ From CLAUDE.md base set, plus these new ones:
 ---
 
 ## Things to watch if continuing work
-1. `passing_items` and `recommendations` are NOT stored in history — reconstructed
-   scans show an empty "What's working" section and no "Beyond this scan" recs.
-   This is intentional (kept storage small) but visible to the user.
-2. `spaShell` is also not stored — reconstructed scans never show the SPA banner.
+1. ~~`passing_items` and `recommendations` are NOT stored in history~~ — FIXED:
+   the history schema now stores summary, passing_items, recommendations, and
+   per-issue lawsuit_risk/count/samples. Records saved before the schema change
+   degrade gracefully to empty sections via `|| fallback` reads.
+2. `spaShell` is still not stored — reconstructed scans never show the SPA banner.
 3. The `issues` array in `analyzeHTML`'s return value does NOT include an `id`
    field (only CHECKS entries have `id`; it isn't passed through to issues).
    So `i.id || ''` in saveToHistory always stores `''`. If future work needs
